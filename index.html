@@ -154,6 +154,16 @@ footer{text-align:center;color:#94a3b8;font-size:.8em;margin-top:1.6em}
 <p id="score"></p>
 
 <section class="card">
+  <div class="progress-head"><span class="title">AI採点（任意）</span><span class="note" id="key-status">APIキー未設定：完全一致判定</span></div>
+  <p class="hint" style="margin:.6em 0">自分のGemini APIキーを入れると、自由入力の英日回答をAIが意味で採点します。キーはこのブラウザ内にだけ保存され、Gemini API以外には送信されません。Google AI StudioでキーにHTTPリファラー制限（oyrar.loc.cc のみ許可）をかけると、漏れても他サイトで使えません。</p>
+  <div class="free-row">
+    <input id="apikey" type="password" autocomplete="off" placeholder="Gemini APIキー">
+    <button class="btn btn-primary" onclick="saveKey()">保存</button>
+    <button class="btn btn-ghost" onclick="clearKey()">削除</button>
+  </div>
+</section>
+
+<section class="card">
   <div class="progress-head"><span class="title">進捗</span><span class="note">クッキー保存・このブラウザのみ</span></div>
   <div class="stats">
     <div class="stat choice"><h3>4択</h3><div class="big" id="c-learned">0<small> / 1900語</small></div>
@@ -233,6 +243,61 @@ function ansFree(dontKnow){if(answered)return;const v=dontKnow?'':$('ans').value
     else{const parts=cur[2].split(/[；;、・]/).map(p=>norm(p.replace(/（.*?）/g,'').replace(/\(.*?\)/g,'')));ok=parts.includes(norm(v))}}
   judge(ok)}
 document.onkeydown=e=>{if(answered&&e.key==='Enter'&&!e.isComposing)next()};
+
+function getKey(){try{return localStorage.getItem('gemini_key')||''}catch(e){return ''}}
+function keyStatus(){$('key-status').textContent=getKey()?'APIキー設定済み：AI採点ON':'APIキー未設定：完全一致判定'}
+function saveKey(){const v=$('apikey').value.trim();if(!v)return;try{localStorage.setItem('gemini_key',v)}catch(e){}$('apikey').value='';keyStatus()}
+function clearKey(){try{localStorage.removeItem('gemini_key')}catch(e){}$('apikey').value='';keyStatus()}
+let gradingGen=0;
+async function aiGrade(answer){
+  const key=getKey();if(!key)return null;
+  const gen=++gradingGen;
+  const prompt='英単語クイズの採点です。英単語「'+cur[1]+'」の正しい意味は「'+cur[2]+'」です。学習者の回答「'+answer+'」が、意味として正しいかどうかを判定してください。表記ゆれや言い換えは正解とします。JSONで {"correct": true/false, "reason": "短い理由"} のみを返してください。';
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{
+        method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+        body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}})});
+      if(gen!==gradingGen)return 'cancelled';
+      if(res.status===503||res.status===429||res.status>=500){await new Promise(r=>setTimeout(r,1200*(attempt+1)));continue}
+      if(!res.ok)return null;
+      const data=await res.json();
+      const text=data.candidates?.[0]?.content?.parts?.[0]?.text||'';
+      const parsed=JSON.parse(text);
+      return !!parsed.correct;
+    }catch(e){if(gen!==gradingGen)return 'cancelled';await new Promise(r=>setTimeout(r,1200*(attempt+1)))}
+  }
+  return null;
+}
+const origAnsFree=ansFree;
+ansFree=async function(dontKnow){
+  if(answered)return;
+  const v=dontKnow?'':$('ans').value;
+  // exact match first
+  let exact=false;
+  if(v){if(curDir==='je')exact=norm(v)===norm(cur[1]);
+    else{const parts=cur[2].split(/[；;、・]/).map(p=>norm(p.replace(/（.*?）/g,'').replace(/\(.*?\)/g,'')));exact=parts.includes(norm(v))}}
+  if(exact||!v||curDir==='je'||!getKey()){judge(exact);return}
+  // AI grading with stop
+  const area=$('area');
+  area.innerHTML='<div class="hint">AI採点中…</div><button class="btn btn-ghost" id="stop-grade">■ 採点を止めて入力に戻る (Esc)</button>';
+  const myGen=gradingGen+1;
+  const stop=()=>{gradingGen++;area.innerHTML='<div class="free-row"><input id="ans" autocomplete="off" value="">'
+    +'<button class="btn btn-primary" onclick="ansFree()">回答</button>'
+    +'<button class="btn btn-ghost" onclick="ansFree(true)">わからない</button></div>'
+    +'<div class="hint"><kbd>Enter</kbd> 回答（空欄なら「わからない」）　<kbd>Esc</kbd> わからない</div>';
+    const inp=$('ans');inp.value=v;inp.focus();
+    inp.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter')ansFree();if(e.key==='Escape')ansFree(true)}};
+  $('stop-grade').onclick=stop;
+  const escHandler=e=>{if(e.key==='Escape'&&!e.isComposing){document.removeEventListener('keydown',escHandler);stop()}};
+  document.addEventListener('keydown',escHandler);
+  const result=await aiGrade(v);
+  document.removeEventListener('keydown',escHandler);
+  if(result==='cancelled')return;
+  if(result===null){judge(false);return}
+  judge(result);
+};
+keyStatus();
 showProg();
 </script>
 </body>
