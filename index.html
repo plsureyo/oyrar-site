@@ -252,7 +252,7 @@ let gradingGen=0;
 async function aiGrade(answer){
   const key=getKey();if(!key)return null;
   const gen=++gradingGen;
-  const prompt='英単語クイズの採点です。英単語「'+cur[1]+'」の正しい意味は「'+cur[2]+'」です。学習者の回答「'+answer+'」が、意味として正しいかどうかを判定してください。表記ゆれや言い換えは正解とします。JSONで {"correct": true/false, "reason": "短い理由"} のみを返してください。';
+  const prompt='英単語クイズの採点です。英単語「'+cur[1]+'」の正しい意味は「'+cur[2]+'」です。学習者の回答「'+answer+'」が、意味として正しいかどうかを判定してください。品詞まで含めて判定してください。正しい意味が動詞（例:「移住する」）なのに名詞形（例:「移住」）で答えた場合や、その逆、形容詞を名詞で答えた場合など、品詞が違う回答は不正解とします。表記ゆれや同品詞の言い換えは正解とします。JSONで {"correct": true/false, "reason": "短い理由"} のみを返してください。';
   for(let attempt=0;attempt<3;attempt++){
     try{
       const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{
