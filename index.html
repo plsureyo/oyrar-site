@@ -107,6 +107,12 @@ kbd{
 #msg.ok .verdict{color:var(--ok)} #msg.ng .verdict{color:var(--ng)}
 #msg .answer{font-weight:700}
 #msg .btn{margin-top:.7em}
+#prev{margin-top:.9em;border-radius:13px;padding:.85em 1.05em;display:none;line-height:1.65;font-size:.95em}
+#prev.ok{display:block;background:var(--ok-bg);border:1.5px solid #86efac}
+#prev.ng{display:block;background:var(--ng-bg);border:1.5px solid #fca5a5}
+#prev .verdict{font-weight:800}
+#prev.ok .verdict{color:var(--ok)} #prev.ng .verdict{color:var(--ng)}
+#prev .label{font-size:.78em;color:var(--sub);font-weight:700;letter-spacing:.06em}
 #score{color:#cbd5e1;text-align:center;font-size:.92em;min-height:1.4em;margin:.2em 0 0}
 footer{text-align:center;color:#94a3b8;font-size:.8em;margin-top:1.6em}
 @media (max-width:560px){
@@ -143,7 +149,7 @@ footer{text-align:center;color:#94a3b8;font-size:.8em;margin-top:1.6em}
   <div class="qbar"><i id="qfill" style="width:0%"></i></div>
   <div id="word"></div>
   <div id="area"></div>
-  <div id="msg"></div>
+  <div id="msg"></div><div id="prev"></div>
 </section>
 <p id="score"></p>
 
@@ -181,7 +187,7 @@ function start(){const f=+$('from').value||1,t=+$('to').value||1900;
   pool=shuffle(WORDS.filter(w=>w[0]>=Math.min(f,t)&&w[0]<=Math.max(f,t)));
   idx=0;score=0;total=0;$('quiz').style.display='block';next();
   $('quiz').scrollIntoView({behavior:'smooth',block:'start'})}
-function next(){answered=false;const msg=$('msg');msg.className='';msg.innerHTML='';
+function next(){answered=false;const msg=$('msg');msg.className='';msg.innerHTML='';$('prev').style.display='';
   if(idx>=pool.length){$('word').textContent='終了';$('word').className='';
     $('qtag').textContent='結果';$('qcount').textContent='';
     $('qfill').style.width='100%';
@@ -209,10 +215,12 @@ function judge(ok){if(answered)return;answered=true;total++;if(ok)score++;
   const pr=prog[curFmt];if(ok){pr.ok++;pr.learned[cur[0]]=1}else{pr.ng++;delete pr.learned[cur[0]]}
   saveProg();showProg();upd();
   $('qfill').style.width=(idx/pool.length*100)+'%';
+  const prevHtml='<span class="label">前回の問題</span><br><span class="verdict">'+(ok?'○ 正解':'× 不正解')+'</span>　'
+    +'<span class="answer">'+cur[0]+'. '+cur[1]+'</span> = '+cur[2];
   const msg=$('msg');msg.className=ok?'ok':'ng';
-  msg.innerHTML='<span class="verdict">'+(ok?'○ 正解':'× 不正解')+'</span><br>'
-    +'<span class="answer">'+cur[0]+'. '+cur[1]+'</span> = '+cur[2]
+  msg.innerHTML=prevHtml
     +'<br><button class="btn btn-primary" onclick="next()" id="nx">次へ (Enter)</button>';
+  const pv=$('prev');pv.className=ok?'ok':'ng';pv.innerHTML=prevHtml;pv.style.display='none';
   $('nx').focus()}
 function ansChoice(btn,n){if(answered)return;const ok=n===cur[0];
   document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
