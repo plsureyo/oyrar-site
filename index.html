@@ -4,13 +4,16 @@
 <style>
 *{box-sizing:border-box;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
 body{margin:0;min-height:100vh;background:linear-gradient(160deg,#0f1e3d,#1b3263 55%,#274b8f);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
-main{width:min(720px,100%);text-align:center}
+main{width:min(980px,100%);text-align:center}
 h1{font-size:clamp(28px,6vw,44px);margin:0 0 32px;letter-spacing:.04em}
 p{color:#c7d4f2;margin:0 0 32px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
 a.card{display:block;background:#fff;color:#16233f;border-radius:16px;padding:28px 22px;text-decoration:none;box-shadow:0 12px 32px rgba(0,0,0,.35);transition:transform .15s}
 a.card:hover{transform:translateY(-3px)}
 .card img{width:100%;height:150px;object-fit:cover;border-radius:10px;display:block}
+.thumb{height:150px;border-radius:10px;background:linear-gradient(150deg,#123a6e,#1f6f8b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.thumb b{font-size:44px;line-height:1}
+.thumb i{font-style:normal;font-size:14px;color:#cfe6f5;letter-spacing:.15em}
 .card h2{margin:14px 0 6px;font-size:22px}
 .card span{color:#5a6a8a;font-size:14px;line-height:1.6}
 </style></head><body><main>
@@ -18,4 +21,5 @@ a.card:hover{transform:translateY(-3px)}
 <a class=card href="target.html"><img src="preview-target.png" alt="ターゲット1900のプレイ画面"><h2>ターゲット1900</h2><span>英単語クイズ<br>Section・品詞・間違えた単語</span></a>
 <a class=card href="2048.html"><img src="preview-2048.png" alt="2048のプレイ画面"><h2>2048</h2><span>数字を合わせて<br>2048タイルを目指す</span></a>
 <a class=card href="tetris.html"><img src="preview-tetris.png" alt="テトリスのプレイ画面"><h2>テトリス</h2><span>ブロックを積んで<br>列を消そう</span></a>
+<a class=card href="math.html"><div class=thumb><b>∑ ∫ √</b><i>ランダム出題</i></div><h2>数学問題</h2><span>ワンクリックで1問<br>数Ⅰ・Ⅱ・Ａ・Ｂ・共通テスト</span></a>
 </div></main></body></html>
