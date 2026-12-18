@@ -109,7 +109,7 @@ function draw(){
   lastId=p[0];
   $("title").textContent=p[1];
   $("meta").textContent=p[2].replaceAll(",","・")+"｜"+p[3]+"｜問題番号 "+p[0];
-  $("qframe").src=pdfUrl(p[0],false);
+  $("qframe").src=pdfUrl(p[0],false)+"#toolbar=0&navpanes=0&pagemode=none&view=Fit";
   $("qopen").href=pdfUrl(p[0],false);
   $("ansBox").hidden=true;
   $("aframe").removeAttribute("src");
@@ -117,7 +117,7 @@ function draw(){
   btn.hidden=false;
   btn.textContent=p[4]?"解答を見る":"解答PDFなし";
   btn.onclick=p[4]?()=>{
-    $("aframe").src=pdfUrl(p[0],true);
+    $("aframe").src=pdfUrl(p[0],true)+"#toolbar=0&navpanes=0&pagemode=none&view=Fit";
     $("aopen").href=pdfUrl(p[0],true);
     $("ansBox").hidden=false;
     btn.hidden=true;
