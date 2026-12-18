@@ -3,15 +3,21 @@
 <title>oyrar.loc.cc</title>
 <style>
 *{box-sizing:border-box;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
-body{margin:0;min-height:100vh;background:linear-gradient(160deg,#0f1e3d,#1b3263 55%,#274b8f);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
-main{width:min(980px,100%);text-align:center}
-h1{font-size:clamp(28px,6vw,44px);margin:0 0 32px;letter-spacing:.04em}
-p{color:#c7d4f2;margin:0 0 32px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
-a.card{display:block;background:#fff;color:#16233f;border-radius:16px;padding:28px 22px;text-decoration:none;box-shadow:0 12px 32px rgba(0,0,0,.35);transition:transform .15s}
-a.card:hover{transform:translateY(-3px)}
-.card img{width:100%;height:150px;object-fit:cover;border-radius:10px;display:block}
-.thumb{height:150px;border-radius:10px;background:linear-gradient(150deg,#123a6e,#1f6f8b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+body{margin:0;min-height:100vh;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;overflow-x:hidden;background:
+repeating-linear-gradient(115deg,rgba(165,200,255,.045) 0 1px,transparent 1px 72px),
+linear-gradient(165deg,#050914 0%,#0a1430 45%,#101d42 75%,#0a1026 100%)}
+body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(70px);pointer-events:none;z-index:0}
+body::before{width:55vmax;height:55vmax;top:-22vmax;left:-14vmax;background:radial-gradient(circle,rgba(45,212,191,.28),rgba(45,212,191,0) 65%)}
+body::after{width:48vmax;height:48vmax;bottom:-20vmax;right:-12vmax;background:radial-gradient(circle,rgba(139,92,246,.26),rgba(217,119,6,.14) 55%,rgba(139,92,246,0) 72%)}
+@media(prefers-reduced-motion:reduce){a.card{transition:none}}
+main{position:relative;z-index:1;width:min(980px,100%);text-align:center}
+h1{font-size:clamp(30px,6vw,46px);margin:0 0 14px;letter-spacing:.14em;font-weight:700;background:linear-gradient(90deg,#e8eefc,#a5c8ff 55%,#f5c98a);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1::after{content:"";display:block;width:56px;height:2px;margin:16px auto 0;border-radius:2px;background:linear-gradient(90deg,transparent,#d97706,transparent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;margin-top:34px}
+a.card{display:block;background:rgba(255,255,255,.94);color:#16233f;border:1px solid rgba(255,255,255,.55);border-radius:18px;padding:24px 20px;text-decoration:none;box-shadow:0 18px 40px rgba(0,0,0,.45);transition:transform .18s,box-shadow .18s}
+a.card:hover{transform:translateY(-4px);box-shadow:0 24px 48px rgba(0,0,0,.5),0 0 0 1px rgba(165,200,255,.35),0 8px 32px rgba(96,150,255,.25)}
+.card img{width:100%;height:150px;object-fit:cover;border-radius:12px;display:block}
+.thumb{height:150px;border-radius:12px;background:linear-gradient(150deg,#123a6e,#1f6f8b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .thumb b{font-size:44px;line-height:1}
 .thumb i{font-style:normal;font-size:14px;color:#cfe6f5;letter-spacing:.15em}
 .card h2{margin:14px 0 6px;font-size:22px}
