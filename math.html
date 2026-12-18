@@ -3,73 +3,103 @@
 <title>ランダム数学問題 | oyrar.loc.cc</title>
 <style>
 *{box-sizing:border-box;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
-body{margin:0;min-height:100vh;background:linear-gradient(160deg,#0f1e3d,#1b3263 55%,#274b8f);color:#fff;padding:24px 16px 40px}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,#0f1e3d,#1b3263 55%,#274b8f);color:#fff;padding:20px 14px 36px}
 main{width:min(860px,100%);margin:0 auto}
 a{color:#bcd2ff}
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-h1{font-size:clamp(24px,5vw,36px);margin:0;letter-spacing:.04em}
-.sub{color:#c7d4f2;margin:8px 0 20px;line-height:1.7;font-size:14px}
-.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
-.filters button{background:rgba(255,255,255,.12);color:#dbe7ff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 16px;font-size:15px;cursor:pointer}
-.filters button.on{background:#fff;color:#16233f;font-weight:700;border-color:#fff}
-.filters button small{opacity:.65;font-size:12px;margin-left:4px}
+.top{display:flex;justify-content:space-between;align-items:baseline}
+h1{font-size:clamp(22px,5vw,32px);margin:0}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 0}
+.chip{background:#fff;color:#16233f;border:1px solid #fff;border-radius:999px;padding:7px 14px;font-size:15px;font-weight:700;cursor:pointer}
+.chip small{opacity:.55;font-weight:400;margin-left:3px}
+.chip.off{background:transparent;color:#9db4dd;border-color:rgba(255,255,255,.35);font-weight:400}
+details{margin:12px 0 0}
+summary{cursor:pointer;color:#c7d4f2;font-size:14px;padding:4px 0}
+.group{margin:10px 0 0}
+.group b{font-size:13px;color:#9db4dd}
+.group .chips{margin-top:6px}
+.group .chip{padding:5px 11px;font-size:13px}
+#count{color:#c7d4f2;font-size:13px;margin:14px 0 8px}
 #draw{display:block;width:100%;background:#f5b301;color:#231a00;border:0;border-radius:14px;padding:18px;font-size:22px;font-weight:800;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.35)}
 #draw:active{transform:translateY(2px)}
-.card{background:#fff;color:#16233f;border-radius:16px;padding:20px;margin-top:18px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
-.card h2{margin:0 0 4px;font-size:20px;line-height:1.5}
-.meta{color:#5a6a8a;font-size:13px;margin:0 0 14px}
-iframe{width:100%;height:min(72vh,760px);border:1px solid #ccd6ea;border-radius:10px;background:#f4f6fb}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.row a,.row button{flex:1 1 180px;text-align:center;border-radius:10px;padding:13px 10px;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer}
-.open{background:#eef3ff;color:#1b3263;border:1px solid #b9c9ee}
-#showAns{background:#1b3263;color:#fff;border:1px solid #1b3263}
-#ansBox{margin-top:16px}
-#ansBox h3{margin:0 0 8px;font-size:16px}
-.credit{color:#c7d4f2;font-size:13px;line-height:1.8;margin-top:22px}
+#draw:disabled{background:#8a93a5;cursor:default}
+.card{background:#fff;color:#16233f;border-radius:16px;padding:18px;margin-top:16px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.card h2{margin:0;font-size:19px;line-height:1.5}
+.meta{color:#5a6a8a;font-size:13px;margin:4px 0 12px}
+iframe{width:100%;height:min(70vh,740px);border:1px solid #ccd6ea;border-radius:10px;background:#f4f6fb}
+.row{display:flex;gap:10px;align-items:center;margin-top:12px}
+#showAns{flex:1;background:#1b3263;color:#fff;border:0;border-radius:10px;padding:14px;font-size:17px;font-weight:700;cursor:pointer}
+.row a{font-size:13px;color:#1b3263;white-space:nowrap}
+#ansBox{margin-top:14px}
+.credit{color:#9db4dd;font-size:12px;margin-top:18px;line-height:1.7}
 [hidden]{display:none!important}
 </style></head><body><main>
-<div class=top><h1>ランダム数学問題</h1><a href="./">← トップへ</a></div>
-<p class=sub>ボタンを押すと、大学入試数学の問題をランダムに1問出します。まず問題PDFを解いて、終わったら「解答を見る」で確認してください。</p>
-<div class=filters id=filters></div>
-<button id=draw>問題を引く</button>
+<div class=top><h1>ランダム数学問題</h1><a href="./">トップへ</a></div>
+<div class=chips id=subjects></div>
+<details><summary>単元で絞る</summary><div id=topics></div></details>
+<p id=count></p>
+<button id=draw>次の問題</button>
 <section class=card id=result hidden>
 <h2 id=title></h2>
 <p class=meta id=meta></p>
 <iframe id=qframe title="問題PDF"></iframe>
 <div class=row>
-<a class=open id=qopen target=_blank rel=noopener>問題PDFを別タブで開く</a>
 <button id=showAns>解答を見る</button>
+<a id=qopen target=_blank rel=noopener>問題PDFを別タブで開く</a>
 </div>
 <div id=ansBox hidden>
-<h3>解答</h3>
 <iframe id=aframe title="解答PDF"></iframe>
-<div class=row><a class=open id=aopen target=_blank rel=noopener>解答PDFを別タブで開く</a></div>
+<div class=row><a id=aopen target=_blank rel=noopener>解答PDFを別タブで開く</a></div>
 </div>
 </section>
-<p class=credit>出典：谷口美喜夫「<a href="https://mikiotaniguchi.com/main/center/main.htm" target=_blank rel=noopener>大学入試数学の問題</a>」（mikiotaniguchi.com）。問題・解答のPDFは出典サイトのものをそのまま表示しています。単元別・大学別に探したいときは出典サイトの目次をどうぞ。</p>
+<p class=credit>出典：谷口美喜夫「<a href="https://mikiotaniguchi.com/main/center/main.htm" target=_blank rel=noopener>大学入試数学の問題</a>」（mikiotaniguchi.com）の問題・解答PDFを表示しています。</p>
 </main>
 <script>
-const SUBJECTS=["全部","数Ⅰ","数Ⅱ","数Ａ","数Ｂ","共通テスト"];
-let problems=[],filter="全部",lastId=null;
+const SUBJECTS=["数Ⅰ","数Ⅱ","数Ａ","数Ｂ","共通テスト"];
+let problems=[],lastId=null;
+let off=new Set(JSON.parse(localStorage.getItem("mathOff")||"[]"));
 const $=id=>document.getElementById(id);
+const save=()=>localStorage.setItem("mathOff",JSON.stringify([...off]));
 function pdfUrl(id,ans){
   const yy=id.includes("/")?id.split("/")[0]:id.slice(0,2);
   const pid=id.includes("/")?id.split("/")[1]:id;
   return "https://mikiotaniguchi.com/image/"+yy+"/"+pid+(ans?"s":"")+".pdf";
 }
 function pool(){
-  return filter==="全部"?problems:problems.filter(p=>p[2].split(",").includes(filter));
+  return problems.filter(p=>
+    p[2].split(",").some(s=>!off.has("s:"+s)&&!off.has("t:"+s+"|"+p[3])));
 }
-function renderFilters(){
-  $("filters").innerHTML="";
-  for(const s of SUBJECTS){
-    const n=s==="全部"?problems.length:problems.filter(p=>p[2].split(",").includes(s)).length;
-    const b=document.createElement("button");
-    b.innerHTML=s+"<small>"+n+"問</small>";
-    if(s===filter)b.className="on";
-    b.onclick=()=>{filter=s;renderFilters();draw();};
-    $("filters").appendChild(b);
+function chip(label,count,key){
+  const b=document.createElement("button");
+  b.className="chip"+(off.has(key)?" off":"");
+  b.innerHTML=label+"<small>"+count+"</small>";
+  b.onclick=()=>{
+    off.has(key)?off.delete(key):off.add(key);
+    save();render();
+  };
+  return b;
+}
+function render(){
+  const sc={},tc={};
+  for(const p of problems)for(const s of p[2].split(",")){
+    sc[s]=(sc[s]||0)+1;
+    const k=s+"|"+p[3];tc[k]=(tc[k]||0)+1;
   }
+  $("subjects").innerHTML="";
+  for(const s of SUBJECTS)$("subjects").appendChild(chip(s,sc[s]||0,"s:"+s));
+  $("topics").innerHTML="";
+  for(const s of SUBJECTS){
+    if(off.has("s:"+s))continue;
+    const g=document.createElement("div");g.className="group";
+    g.innerHTML="<b>"+s+"</b>";
+    const row=document.createElement("div");row.className="chips";
+    Object.keys(tc).filter(k=>k.startsWith(s+"|"))
+      .sort((a,b)=>tc[b]-tc[a])
+      .forEach(k=>row.appendChild(chip(k.slice(s.length+1),tc[k],"t:"+k)));
+    g.appendChild(row);$("topics").appendChild(g);
+  }
+  const n=pool().length;
+  $("count").textContent="選択範囲："+n+"問";
+  $("draw").disabled=!n;
 }
 function draw(){
   const list=pool();
@@ -77,37 +107,26 @@ function draw(){
   let p;
   do{p=list[Math.floor(Math.random()*list.length)];}while(list.length>1&&p[0]===lastId);
   lastId=p[0];
-  const pid=p[0].includes("/")?p[0].split("/")[1]:p[0];
   $("title").textContent=p[1];
-  $("meta").textContent=p[2].replaceAll(",","・")+"｜問題番号 "+pid;
+  $("meta").textContent=p[2].replaceAll(",","・")+"｜"+p[3]+"｜問題番号 "+p[0];
   $("qframe").src=pdfUrl(p[0],false);
   $("qopen").href=pdfUrl(p[0],false);
   $("ansBox").hidden=true;
   $("aframe").removeAttribute("src");
   const btn=$("showAns");
-  if(p[4]){
-    btn.hidden=false;
-    btn.textContent="解答を見る";
-    btn.onclick=()=>{
-      $("aframe").src=pdfUrl(p[0],true);
-      $("aopen").href=pdfUrl(p[0],true);
-      $("ansBox").hidden=false;
-      btn.hidden=true;
-      $("ansBox").scrollIntoView({behavior:"smooth",block:"start"});
-    };
-  }else{
-    btn.hidden=false;
-    btn.textContent="解答PDFなし";
-    btn.onclick=null;
-  }
+  btn.hidden=false;
+  btn.textContent=p[4]?"解答を見る":"解答PDFなし";
+  btn.onclick=p[4]?()=>{
+    $("aframe").src=pdfUrl(p[0],true);
+    $("aopen").href=pdfUrl(p[0],true);
+    $("ansBox").hidden=false;
+    btn.hidden=true;
+  }:null;
   $("result").hidden=false;
 }
 $("draw").onclick=draw;
 fetch("math.json").then(r=>r.json()).then(d=>{
   problems=d.problems;
-  renderFilters();
-  draw();
-}).catch(()=>{
-  $("draw").textContent="問題リストの読み込みに失敗しました。再読み込みしてください";
-});
+  render();draw();
+}).catch(()=>{$("count").textContent="読み込みに失敗しました。再読み込みしてください。";});
 </script></body></html>
