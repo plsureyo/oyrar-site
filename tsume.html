@@ -30,6 +30,13 @@ button.on{background:#a5c8ff;color:#0a1430}
 .controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .note{color:#93a7cf;font-size:12.5px;line-height:1.8;margin-top:18px;text-align:left}
 .note a{color:#a5c8ff}
+#rk{margin-top:18px;font-size:14px;text-align:left}
+#rkList div{display:flex;justify-content:space-between;padding:3px 8px;border-bottom:1px solid rgba(165,200,255,.2)}
+#rkForm{margin:10px 0;text-align:center}
+#rkForm input{font-size:16px;padding:8px;width:150px;background:rgba(255,255,255,.08);color:#e8eefc;border:1px solid rgba(165,200,255,.35);border-radius:8px}
+#rkBtn:disabled{opacity:.5;cursor:default}
+#rkMsg{font-size:13px;margin-top:6px;color:#93a7cf}
+#streak{font-weight:700;color:#f5c98a}
 #promo{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:5}
 #promo .box{background:#101d42;border:1px solid rgba(165,200,255,.4);border-radius:16px;padding:22px;text-align:center}
 #promo button{margin:6px;font-size:17px}
@@ -48,6 +55,7 @@ button.on{background:#a5c8ff;color:#0a1430}
 <button id=undo>1手戻る</button>
 <button id=answer>答えを見る</button>
 </div>
+<div id=rk><b>ランキング（連続正解）</b>　<span id=streak></span><div id=rkForm><input id=rkName maxlength=20 placeholder=ニックネーム> <button id=rkBtn>ランキングに登録</button><div id=rkMsg></div></div><div id=rkList>読み込み中…</div></div>
 <p class=note>問題は、やねうら王公式が2020年に公開した「詰将棋500万問」（やねうら王同士の自己対局から集めた実戦詰将棋局面、<a href="https://yaneuraou.yaneu.com/2020/12/25/christmas-present/" target="_blank" rel="noopener">公式記事</a>で「著作権は主張しませんのでご自由にお使いください」と明記）から抽出し、手数ちょうどで詰むことを詰将棋エンジンで検証したものです。実戦型のため、余詰（別の詰み筋）がある場合があります。玉方は最長抵抗で応じます。</p>
 </main>
 <div id=promo><div class=box><p>成りますか？</p><button id=promoY>成る</button><button id=promoN>成らない</button></div></div>
@@ -272,12 +280,12 @@ function tryMove(m){
   if(!isCheckMove(st,m,1)){msg('王手になっていません');render();return;}
   const u=usi(m);
   const opt=node.find(([ou])=>ou===u);
-  if(!opt){msg('不正解。その手では詰みません');render();return;}
+  if(!opt){rkReset();msg('不正解。その手では詰みません');render();return;}
   snapshots.push({st:clone(st),node,history:[...history],lastTo});
   history.push(moveName(st,m,1));lastTo=m.to;
   st=apply(st,m,1);
   const def=opt[1];
-  if(!def.length){finished=true;msg('詰み！正解です 🎉');render();return;}
+  if(!def.length){finished=true;rkSolved();msg('詰み！正解です 🎉');render();return;}
   node=null;render();msg('玉方の応手…');
   setTimeout(()=>{
     // longest resistance
@@ -289,6 +297,14 @@ function tryMove(m){
     msg('攻方の番です（あと'+treeDepth(node)+'手）');render();
   },450);
 }
+const RK='https://oyrar-ranking.oyrar.workers.dev',esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let rkDone=0,rkScore=0,rkGame='tsume-streak';function rkLoad(){fetch(RK+'/scores?game='+rkGame).then(r=>r.json()).then(d=>rkList.innerHTML=d.scores.slice(0,10).map((s,i)=>`<div><span>${i+1}. ${esc(s.name)}</span><b>${s.score}問</b></div>`).join('')||'まだ登録がありません').catch(()=>rkList.textContent='読み込めませんでした')}function rkShow(s){rkScore=s;rkName.value=localStorage.nickname||'';rkBtn.disabled=false;rkMsg.textContent='';rkForm.style.display='block'}rkBtn.onclick=()=>{let n=rkName.value.trim();if(!n){rkName.focus();return}localStorage.nickname=n;rkBtn.disabled=true;fetch(RK+'/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:rkGame,name:n,score:rkScore})}).then(r=>r.json()).then(d=>{if(d.ok){rkMsg.textContent='登録しました';rkLoad()}else throw 0}).catch(()=>{rkBtn.disabled=false;rkMsg.textContent='登録に失敗しました'})};
+let streak=0,streakBest=+(localStorage.tsumeStreakBest||0),countedProb=null,registeredStreak=0;
+rkForm.style.display='block';rkName.value=localStorage.nickname||'';
+function rkStreakUI(){$('streak').textContent='連続正解 '+streak+'問（自己ベスト '+streakBest+'問）';rkBtn.disabled=!(streak>registeredStreak);rkScore=streak;}
+function rkReset(){streak=0;registeredStreak=0;rkStreakUI();}
+function rkSolved(){if(prob===countedProb)return;countedProb=prob;streak++;if(streak>streakBest){streakBest=streak;localStorage.tsumeStreakBest=streakBest}rkStreakUI();}
+const rkBtnBase=rkBtn.onclick;rkBtn.onclick=()=>{rkBtnBase();registeredStreak=streak;};
+rkStreakUI();rkLoad();
 $('next').onclick=newProblem;
 $('retry').onclick=()=>{
   st=parseSFEN(prob.s);node=prob.t;sel=null;history=[];snapshots=[];finished=false;showing=false;lastTo=-1;
@@ -300,7 +316,7 @@ $('undo').onclick=()=>{
   msg('攻方の番です');render();
 };
 $('answer').onclick=()=>{
-  if(showing)return;showing=true;finished=true;
+  if(showing)return;if(!finished)rkReset();showing=true;finished=true;
   // longest line from current node (or root if finished)
   let n=node||prob.t;let s=node?clone(st):parseSFEN(prob.s);
   const line=[];let side=1;

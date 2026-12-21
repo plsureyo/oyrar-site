@@ -33,6 +33,13 @@ h1{font-size:clamp(24px,5vw,34px);margin:0 0 4px;letter-spacing:.1em;background:
 .n1{color:#2563eb}.n2{color:#16a34a}.n3{color:#dc2626}.n4{color:#1e3a8a}.n5{color:#991b1b}.n6{color:#0e7490}.n7{color:#111827}.n8{color:#6b7280}
 .help{color:#93a7cf;font-size:12.5px;line-height:1.8;margin-top:14px}
 a.back{color:#a5c8ff;font-size:13px;text-decoration:none}
+#rk{width:min(420px,94vw);margin:16px auto 0;font-size:14px;text-align:left}
+#rkList div{display:flex;justify-content:space-between;padding:3px 8px;border-bottom:1px solid rgba(165,200,255,.2)}
+#rkForm{display:none;margin:10px 0;text-align:center}
+#rkForm input{font-size:16px;padding:8px;width:150px;background:rgba(255,255,255,.08);color:#e8eefc;border:1px solid rgba(165,200,255,.35);border-radius:8px}
+#rkBtn{appearance:none;border:0;background:linear-gradient(90deg,#e8eefc,#a5c8ff);color:#16233f;font:inherit;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer}
+#rkBtn:disabled{opacity:.5;cursor:default}
+#rkMsg{font-size:13px;margin-top:6px;color:#93a7cf}
 </style></head><body><main>
 <h1>マインスイーパー</h1>
 <div class=sub>地雷を避けて全マス開けよう</div>
@@ -50,6 +57,7 @@ a.back{color:#a5c8ff;font-size:13px;text-decoration:none}
 </div>
 <div id=msg></div>
 <div id=wrap><div id=board></div></div>
+<div id=rk><b>ランキング</b><div id=rkForm><input id=rkName maxlength=20 placeholder=ニックネーム> <button id=rkBtn>ランキングに登録</button><div id=rkMsg></div></div><div id=rkList>読み込み中…</div></div>
 <div class=help>クリック／タップ: 開く　右クリック／長押し／ホバー+スペース: 旗　数字を両クリック（または数字タップ）: 周囲をまとめて開く<br>
 <a class=back href="./">← トップへ戻る</a></div>
 </main>
@@ -62,6 +70,7 @@ function bestKey(){return 'msBest'+di}
 function showBest(){let b=null;try{b=localStorage[bestKey()]}catch(e){}$('best').textContent=b?b+'秒':'—'}
 function neighbors(i){const x=i%W,y=(i/W)|0,r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx>=0&&nx<W&&ny>=0&&ny<H)r.push(ny*W+nx)}return r}
 function newGame(){
+ rkForm.style.display='none';rkGame=RKIDS[di];if(rkLoadedDi!==di){rkLoadedDi=di;rkLoad()}
  const d=DIFFS[di];W=d.w;H=d.h;M=d.m;
  cells=Array.from({length:W*H},()=>({mine:false,open:false,flag:false,n:0}));
  started=false;over=false;flags=0;opened=0;sec=0;
@@ -104,7 +113,7 @@ function end(win,hit){
   let prev=null;try{prev=+localStorage[bestKey()]||null}catch(e){}
   if(!prev||sec<prev){try{localStorage[bestKey()]=sec}catch(e){}$('msg').textContent=`クリア！ ${sec}秒（ベスト更新）`}
   else $('msg').textContent=`クリア！ ${sec}秒`;
-  showBest();
+  showBest();rkShow(sec);
  }else{$('face').textContent='😵';$('msg').textContent='地雷を踏んだ…';if(hit!=null)cells[hit].open=true}
  updateHud();render();
 }
@@ -131,7 +140,7 @@ function toggleFlag(i){
 }
 let pressTimer=null,longPressed=false;
 board.addEventListener('mouseover',e=>{const b=e.target.closest('.cell');hover=b?+b.dataset.i:-1});
-addEventListener('keydown',e=>{if(e.code==='Space'&&hover>=0){e.preventDefault();if(!e.repeat)toggleFlag(hover)}});
+addEventListener('keydown',e=>{if(e.code==='Space'&&hover>=0&&e.target.tagName!=='INPUT'){e.preventDefault();if(!e.repeat)toggleFlag(hover)}});
 board.addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.cell');if(b)toggleFlag(+b.dataset.i)});
 board.addEventListener('pointerdown',e=>{
  const b=e.target.closest('.cell');if(!b||e.button===2)return;
@@ -149,5 +158,7 @@ document.querySelectorAll('#diff [data-d]').forEach(b=>b.onclick=()=>{di=+b.data
 $('flagmode').onclick=()=>{flagMode=!flagMode;$('flagmode').textContent='🚩 旗モード '+(flagMode?'ON':'OFF');$('flagmode').classList.toggle('on',flagMode)};
 $('face').onclick=newGame;
 addEventListener('resize',render);
+const RK='https://oyrar-ranking.oyrar.workers.dev',esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let rkDone=0,rkScore=0,rkGame='minesweeper-beginner';function rkLoad(){fetch(RK+'/scores?game='+rkGame).then(r=>r.json()).then(d=>rkList.innerHTML=d.scores.slice(0,10).map((s,i)=>`<div><span>${i+1}. ${esc(s.name)}</span><b>${s.score}秒</b></div>`).join('')||'まだ登録がありません').catch(()=>rkList.textContent='読み込めませんでした')}function rkShow(s){rkScore=s;rkName.value=localStorage.nickname||'';rkBtn.disabled=false;rkMsg.textContent='';rkForm.style.display='block'}rkBtn.onclick=()=>{let n=rkName.value.trim();if(!n){rkName.focus();return}localStorage.nickname=n;rkBtn.disabled=true;fetch(RK+'/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:rkGame,name:n,score:rkScore})}).then(r=>r.json()).then(d=>{if(d.ok){rkMsg.textContent='登録しました';rkLoad()}else throw 0}).catch(()=>{rkBtn.disabled=false;rkMsg.textContent='登録に失敗しました'})};
+const RKIDS=['minesweeper-beginner','minesweeper-intermediate','minesweeper-expert'];let rkLoadedDi=-1;
 newGame();
 </script></body></html>
