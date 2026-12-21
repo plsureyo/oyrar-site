@@ -1,0 +1,151 @@
+<!doctype html><html lang=ja><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>マインスイーパー | oyrar.loc.cc</title>
+<style>
+*{box-sizing:border-box;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:#e8eefc;display:flex;flex-direction:column;align-items:center;padding:20px 10px 32px;overflow-x:hidden;background:
+repeating-linear-gradient(115deg,rgba(165,200,255,.045) 0 1px,transparent 1px 72px),
+linear-gradient(165deg,#050914 0%,#0a1430 45%,#101d42 75%,#0a1026 100%)}
+body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(70px);pointer-events:none;z-index:0}
+body::before{width:55vmax;height:55vmax;top:-22vmax;left:-14vmax;background:radial-gradient(circle,rgba(45,212,191,.25),rgba(45,212,191,0) 65%)}
+body::after{width:48vmax;height:48vmax;bottom:-20vmax;right:-12vmax;background:radial-gradient(circle,rgba(139,92,246,.24),rgba(217,119,6,.12) 55%,rgba(139,92,246,0) 72%)}
+main{position:relative;z-index:1;text-align:center;max-width:100%}
+h1{font-size:clamp(24px,5vw,34px);margin:0 0 4px;letter-spacing:.1em;background:linear-gradient(90deg,#e8eefc,#a5c8ff 55%,#f5c98a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#93a7cf;font-size:13px;margin-bottom:14px}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.bar button{appearance:none;border:1px solid rgba(165,200,255,.35);background:rgba(255,255,255,.07);color:#c7d4f2;font:inherit;font-size:14px;font-weight:700;padding:8px 16px;border-radius:999px;cursor:pointer}
+.bar button.on{background:linear-gradient(90deg,#e8eefc,#a5c8ff);color:#16233f;border-color:transparent}
+.bar button:active{transform:scale(.97)}
+.hud{display:flex;gap:10px;justify-content:center;align-items:stretch;margin-bottom:12px;flex-wrap:wrap}
+.hud .box{background:rgba(255,255,255,.08);border:1px solid rgba(165,200,255,.25);border-radius:12px;padding:6px 14px;min-width:86px}
+.hud .box small{display:block;color:#93a7cf;font-size:11px;letter-spacing:.15em}
+.hud .box b{font-size:22px;font-variant-numeric:tabular-nums}
+#face{appearance:none;border:1px solid rgba(165,200,255,.35);background:rgba(255,255,255,.1);border-radius:12px;font-size:26px;padding:2px 16px;cursor:pointer;line-height:1.3}
+#msg{min-height:24px;font-weight:700;color:#f5c98a;margin-bottom:8px}
+#wrap{overflow-x:auto;max-width:100vw;padding:2px}
+#board{display:grid;gap:2px;margin:0 auto;width:max-content;background:rgba(10,18,42,.85);padding:6px;border-radius:12px;border:1px solid rgba(165,200,255,.25);box-shadow:0 18px 40px rgba(0,0,0,.45);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.cell{border:0;border-radius:4px;background:linear-gradient(145deg,#2b4a8f,#1c3468);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1}
+.cell:hover{filter:brightness(1.2)}
+.cell.open{background:#dbe6f7;cursor:default}
+.cell.open:hover{filter:none}
+.cell.mine{background:#e11d48}
+.cell.flag{background:linear-gradient(145deg,#8a5a1d,#6b4210)}
+.n1{color:#2563eb}.n2{color:#16a34a}.n3{color:#dc2626}.n4{color:#1e3a8a}.n5{color:#991b1b}.n6{color:#0e7490}.n7{color:#111827}.n8{color:#6b7280}
+.help{color:#93a7cf;font-size:12.5px;line-height:1.8;margin-top:14px}
+a.back{color:#a5c8ff;font-size:13px;text-decoration:none}
+</style></head><body><main>
+<h1>マインスイーパー</h1>
+<div class=sub>地雷を避けて全マス開けよう</div>
+<div class=bar id=diff>
+<button type=button data-d=0>初級 9×9</button>
+<button type=button data-d=1>中級 16×16</button>
+<button type=button data-d=2>上級 30×16</button>
+<button type=button id=flagmode>🚩 旗モード OFF</button>
+</div>
+<div class=hud>
+<div class=box><small>地雷</small><b id=mines>10</b></div>
+<button type=button id=face title="リスタート">🙂</button>
+<div class=box><small>タイム</small><b id=time>0</b></div>
+<div class=box><small>ベスト</small><b id=best>—</b></div>
+</div>
+<div id=msg></div>
+<div id=wrap><div id=board></div></div>
+<div class=help>クリック／タップ: 開く　右クリック／長押し: 旗　数字を両クリック（または数字タップ）: 周囲をまとめて開く<br>
+<a class=back href="./">← トップへ戻る</a></div>
+</main>
+<script>
+const DIFFS=[{w:9,h:9,m:10},{w:16,h:16,m:40},{w:30,h:16,m:99}];
+let di=0,W,H,M,cells=[],started=false,over=false,flags=0,opened=0,timer=null,sec=0,flagMode=false;
+const $=id=>document.getElementById(id),board=$('board');
+try{di=Math.min(2,Math.max(0,+localStorage.msDiff||0))}catch(e){}
+function bestKey(){return 'msBest'+di}
+function showBest(){let b=null;try{b=localStorage[bestKey()]}catch(e){}$('best').textContent=b?b+'秒':'—'}
+function neighbors(i){const x=i%W,y=(i/W)|0,r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx>=0&&nx<W&&ny>=0&&ny<H)r.push(ny*W+nx)}return r}
+function newGame(){
+ const d=DIFFS[di];W=d.w;H=d.h;M=d.m;
+ cells=Array.from({length:W*H},()=>({mine:false,open:false,flag:false,n:0}));
+ started=false;over=false;flags=0;opened=0;sec=0;
+ clearInterval(timer);timer=null;
+ $('time').textContent='0';$('msg').textContent='';$('face').textContent='🙂';
+ document.querySelectorAll('#diff [data-d]').forEach(b=>b.classList.toggle('on',+b.dataset.d===di));
+ showBest();render();updateHud();
+}
+function plant(safe){
+ const banned=new Set([safe,...neighbors(safe)]);
+ let pool=cells.map((_,i)=>i).filter(i=>!banned.has(i));
+ for(let k=0;k<M;k++){const j=k+((Math.random()*(pool.length-k))|0);[pool[k],pool[j]]=[pool[j],pool[k]];cells[pool[k]].mine=true}
+ cells.forEach((c,i)=>c.n=neighbors(i).filter(j=>cells[j].mine).length);
+}
+function startTimer(){timer=setInterval(()=>{sec=Math.min(999,sec+1);$('time').textContent=sec},1000)}
+function updateHud(){$('mines').textContent=M-flags}
+function render(){
+ const size=Math.max(20,Math.min(38,Math.floor((Math.min(innerWidth-24,760)-12-(W-1)*2)/W)));
+ board.style.gridTemplateColumns=`repeat(${W},${size}px)`;
+ board.innerHTML='';
+ cells.forEach((c,i)=>{
+  const b=document.createElement('button');b.type='button';b.className='cell';
+  b.style.width=b.style.height=size+'px';b.style.fontSize=Math.round(size*.55)+'px';
+  if(c.open){b.classList.add('open');if(c.mine){b.classList.add('mine');b.textContent='💣'}else if(c.n){b.textContent=c.n;b.classList.add('n'+c.n)}}
+  else if(c.flag){b.classList.add('flag');b.textContent='🚩'}
+  else if(over&&c.mine){b.classList.add('open');b.textContent='💣'}
+  b.dataset.i=i;board.appendChild(b);
+ });
+}
+function reveal(i){
+ const stack=[i];
+ while(stack.length){const j=stack.pop(),c=cells[j];
+  if(c.open||c.flag)continue;c.open=true;opened++;
+  if(!c.mine&&c.n===0)neighbors(j).forEach(k=>{if(!cells[k].open)stack.push(k)});
+ }
+}
+function end(win,hit){
+ over=true;clearInterval(timer);
+ if(win){$('face').textContent='😎';flags=M;cells.forEach(c=>{if(c.mine)c.flag=true});
+  let prev=null;try{prev=+localStorage[bestKey()]||null}catch(e){}
+  if(!prev||sec<prev){try{localStorage[bestKey()]=sec}catch(e){}$('msg').textContent=`クリア！ ${sec}秒（ベスト更新）`}
+  else $('msg').textContent=`クリア！ ${sec}秒`;
+  showBest();
+ }else{$('face').textContent='😵';$('msg').textContent='地雷を踏んだ…';if(hit!=null)cells[hit].open=true}
+ updateHud();render();
+}
+function openCell(i){
+ if(over)return;const c=cells[i];
+ if(c.flag)return;
+ if(c.open){chord(i);return}
+ if(!started){started=true;plant(i);startTimer()}
+ if(c.mine){end(false,i);return}
+ reveal(i);
+ if(opened===W*H-M)end(true);else render();
+}
+function chord(i){
+ const c=cells[i];if(!c.open||!c.n)return;
+ const nb=neighbors(i);
+ if(nb.filter(j=>cells[j].flag).length!==c.n)return;
+ for(const j of nb){const d=cells[j];if(d.open||d.flag)continue;
+  if(d.mine){end(false,j);return}reveal(j)}
+ if(opened===W*H-M)end(true);else render();
+}
+function toggleFlag(i){
+ if(over)return;const c=cells[i];if(c.open)return;
+ c.flag=!c.flag;flags+=c.flag?1:-1;updateHud();render();
+}
+let pressTimer=null,longPressed=false;
+board.addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.cell');if(b)toggleFlag(+b.dataset.i)});
+board.addEventListener('pointerdown',e=>{
+ const b=e.target.closest('.cell');if(!b||e.button===2)return;
+ longPressed=false;
+ pressTimer=setTimeout(()=>{longPressed=true;toggleFlag(+b.dataset.i);if(navigator.vibrate)navigator.vibrate(30)},450);
+});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>board.addEventListener(ev,()=>clearTimeout(pressTimer)));
+board.addEventListener('click',e=>{
+ const b=e.target.closest('.cell');if(!b)return;
+ if(longPressed){longPressed=false;return}
+ const i=+b.dataset.i;
+ if(flagMode&&!cells[i].open)toggleFlag(i);else openCell(i);
+});
+document.querySelectorAll('#diff [data-d]').forEach(b=>b.onclick=()=>{di=+b.dataset.d;try{localStorage.msDiff=di}catch(e){}newGame()});
+$('flagmode').onclick=()=>{flagMode=!flagMode;$('flagmode').textContent='🚩 旗モード '+(flagMode?'ON':'OFF');$('flagmode').classList.toggle('on',flagMode)};
+$('face').onclick=newGame;
+addEventListener('resize',render);
+newGame();
+</script></body></html>
