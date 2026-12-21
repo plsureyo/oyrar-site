@@ -15,16 +15,17 @@ button.on{background:#a5c8ff;color:#0a1430}
 #hist{color:#c7d4f2;font-size:14px;min-height:1.5em;margin-bottom:8px;word-break:break-all}
 .hand{display:flex;gap:6px;align-items:center;min-height:44px;padding:4px 8px;background:rgba(255,255,255,.06);border:1px solid rgba(165,200,255,.25);border-radius:10px;margin:6px 0}
 .hand .who{font-size:12px;color:#93a7cf;white-space:nowrap}
-.hand .pc{position:relative;width:38px;height:42px;flex:none}
+.hand .pc{position:relative;width:38px;height:42px;flex:none;pointer-events:auto;cursor:pointer}
 .hand .cnt{position:absolute;right:-2px;bottom:-2px;background:#f5c98a;color:#0a1430;font-size:11px;font-weight:700;border-radius:999px;padding:0 5px}
 #board{width:100%;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);background:linear-gradient(150deg,#d9a960,#c08b3e);border:3px solid #7a551f;border-radius:6px;overflow:hidden;aspect-ratio:1}
 .sq{position:relative;min-width:0;min-height:0;overflow:hidden;border:.5px solid rgba(90,60,20,.55);cursor:pointer;display:flex;align-items:center;justify-content:center}
-.sq.sel{background:rgba(255,240,170,.65)}
+.sq.sel{background:rgba(25,110,255,.8);box-shadow:inset 0 0 0 3px #0b3d91}
 .sq.dst::after{content:"";position:absolute;width:34%;height:34%;border-radius:50%;background:rgba(40,110,60,.55)}
 .sq.last{background:rgba(255,170,80,.5)}
 .pc{width:88%;height:94%;background:linear-gradient(160deg,#f7e3b0,#ecc97e);color:#221a08;clip-path:polygon(50% 0,92% 18%,100% 100%,0 100%,8% 18%);display:flex;align-items:center;justify-content:center;font-weight:700;writing-mode:vertical-rl;font-size:clamp(11px,3.4vw,19px);letter-spacing:.02em;pointer-events:none}
 .pc.gote{transform:rotate(180deg)}
 .pc.prom{color:#b02020}
+.pc.szK{width:97%;height:99%}.pc.szB{width:94%;height:97%}.pc.szG{width:90%;height:94%}.pc.szN{width:86%;height:90%}.pc.szP{width:81%;height:86%}
 .controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .note{color:#93a7cf;font-size:12.5px;line-height:1.8;margin-top:18px;text-align:left}
 .note a{color:#a5c8ff}
@@ -224,7 +225,7 @@ function render(){
     if(dsts.includes(i))d.classList.add('dst');
     if(history.length&&lastTo===i)d.classList.add('last');
     const p=st.b[i];
-    if(p){const pc=document.createElement('div');pc.className='pc'+(p<0?' gote':'')+(Math.abs(p)>16?' prom':'');
+    if(p){const pc=document.createElement('div');const at=Math.abs(p)%16;pc.className='pc '+(at===8?'szK':at>=6?'szB':at>=4?'szG':at>=2?'szN':'szP')+(p<0?' gote':'')+(Math.abs(p)>16?' prom':'');
       pc.textContent=KANJI2[Math.abs(p)];d.appendChild(pc);}
     d.onclick=()=>onSquare(i);
     bd.appendChild(d);
@@ -236,11 +237,11 @@ function renderHand(el,hi){
   el.querySelectorAll('.pc,.cnt').forEach(e=>e.remove());
   const wrap=document.createElement('span');wrap.style.display='contents';
   for(let t=7;t>=1;t--){const c=st.hands[hi][t];if(!c)continue;
-    const holder=document.createElement('span');holder.className='pc';holder.style.position='relative';
+    const holder=document.createElement('span');holder.className='pc '+(t>=6?'szB':t>=4?'szG':t>=2?'szN':'szP');holder.style.position='relative';
     holder.textContent=KANJI2[t];
     if(hi===1)holder.classList.add('gote');
     if(sel&&sel.from===-1&&sel.drop===t&&hi===0)holder.style.outline='3px solid #ffe9a8';
-    if(hi===0)holder.onclick=()=>{if(finished||showing)return;sel={from:-1,drop:t};render();};
+    if(hi===0)holder.onclick=()=>{if(finished||showing)return;sel=(sel&&sel.from===-1&&sel.drop===t)?null:{from:-1,drop:t};render();};
     el.appendChild(holder);
     if(c>1){const cnt=document.createElement('span');cnt.className='cnt';cnt.textContent=c;cnt.style.position='static';el.appendChild(cnt);}
   }
@@ -251,6 +252,7 @@ function legalDests(s){
 function onSquare(i){
   if(finished||showing)return;
   const p=st.b[i];
+  if(sel&&sel.from===i){sel=null;render();return;}
   if(sel){
     const cands=genMoves(st,1).filter(m=>m.to===i&&(sel.from===-1?(m.from===-1&&m.drop===sel.drop):m.from===sel.from));
     if(cands.length===1){tryMove(cands[0]);return;}
