@@ -17,8 +17,8 @@ button.on{background:#a5c8ff;color:#0a1430}
 .hand .who{font-size:12px;color:#93a7cf;white-space:nowrap}
 .hand .pc{position:relative;width:38px;height:42px;flex:none}
 .hand .cnt{position:absolute;right:-2px;bottom:-2px;background:#f5c98a;color:#0a1430;font-size:11px;font-weight:700;border-radius:999px;padding:0 5px}
-#board{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);background:linear-gradient(150deg,#d9a960,#c08b3e);border:3px solid #7a551f;border-radius:6px;overflow:hidden;aspect-ratio:1}
-.sq{position:relative;border:.5px solid rgba(90,60,20,.55);cursor:pointer;display:flex;align-items:center;justify-content:center}
+#board{width:100%;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);background:linear-gradient(150deg,#d9a960,#c08b3e);border:3px solid #7a551f;border-radius:6px;overflow:hidden;aspect-ratio:1}
+.sq{position:relative;min-width:0;min-height:0;overflow:hidden;border:.5px solid rgba(90,60,20,.55);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .sq.sel{background:rgba(255,240,170,.65)}
 .sq.dst::after{content:"";position:absolute;width:34%;height:34%;border-radius:50%;background:rgba(40,110,60,.55)}
 .sq.last{background:rgba(255,170,80,.5)}
