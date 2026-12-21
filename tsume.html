@@ -15,8 +15,8 @@ button.on{background:#a5c8ff;color:#0a1430}
 #hist{color:#c7d4f2;font-size:14px;min-height:1.5em;margin-bottom:8px;word-break:break-all}
 .hand{display:flex;gap:6px;align-items:center;min-height:54px;padding:6px 8px;background:rgba(255,255,255,.06);border:1px solid rgba(165,200,255,.25);border-radius:10px;margin:6px 0}
 .hand .who{font-size:12px;color:#93a7cf;white-space:nowrap}
-.hand .pc{position:relative;width:38px;height:42px;flex:none;pointer-events:auto;cursor:pointer}
-.hand .cnt{position:absolute;right:-2px;bottom:-2px;background:#f5c98a;color:#0a1430;font-size:11px;font-weight:700;border-radius:999px;padding:0 5px}
+.hand .pc{position:relative;width:38px;height:42px;flex:none;pointer-events:auto;cursor:pointer;font-size:15px;line-height:1.05;padding-top:3px}
+.hand .cnt{margin-left:-10px;align-self:flex-end;z-index:1;background:#f5c98a;color:#0a1430;font-size:11px;font-weight:700;border-radius:999px;padding:0 5px}
 #board{width:100%;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);background:linear-gradient(150deg,#d9a960,#c08b3e);border:3px solid #7a551f;border-radius:6px;overflow:hidden;aspect-ratio:1}
 .sq{position:relative;min-width:0;min-height:0;overflow:hidden;border:.5px solid rgba(90,60,20,.55);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .sq.sel{background:rgba(25,110,255,.8);box-shadow:inset 0 0 0 3px #0b3d91}
@@ -249,7 +249,7 @@ function renderHand(el,hi){
     const holder=document.createElement('span');holder.className='pc '+(t>=6?'szB':t>=4?'szG':t>=2?'szN':'szP');holder.style.position='relative';
     holder.textContent=KANJI2[t];
     if(hi===1)holder.classList.add('gote');
-    if(sel&&sel.from===-1&&sel.drop===t&&hi===0)holder.style.outline='3px solid #1e6eff';holder.style.background='linear-gradient(160deg,#bcd6ff,#7fb0ff)';
+    if(sel&&sel.from===-1&&sel.drop===t&&hi===0)holder.style.outline='3px solid #1e6eff';
     if(hi===0)holder.onclick=()=>{if(finished||showing)return;sel=(sel&&sel.from===-1&&sel.drop===t)?null:{from:-1,drop:t};render();};
     el.appendChild(holder);
     if(c>1){const cnt=document.createElement('span');cnt.className='cnt';cnt.textContent=c;cnt.style.position='static';el.appendChild(cnt);}
