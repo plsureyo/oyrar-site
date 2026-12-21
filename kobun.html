@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>古文単語384 クイズ</title>
+<style>
+:root{--bg:#0f172a;--bg2:#1e293b;--card:#fff;--ink:#1e293b;--sub:#64748b;--accent:#2563eb;--accent2:#1d4ed8;--amber:#d97706;--ok:#16a34a;--ok-bg:#dcfce7;--ng:#dc2626;--ng-bg:#fee2e2;--line:#e2e8f0;--radius:16px}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:radial-gradient(900px 500px at 15% -10%,rgba(37,99,235,.45),transparent 60%),radial-gradient(700px 450px at 110% 10%,rgba(217,119,6,.35),transparent 55%),linear-gradient(160deg,var(--bg),var(--bg2));padding:2em 1em 3em}
+header{text-align:center;color:#fff;margin-bottom:1.3em}
+header .badge{display:inline-block;font-size:.78em;letter-spacing:.18em;font-weight:700;color:#fbbf24;border:1px solid rgba(251,191,36,.55);border-radius:999px;padding:.25em 1em;margin-bottom:.7em}
+header h1{margin:0;font-size:2.1em;font-weight:800}header h1 .num{color:#60a5fa}
+header p{margin:.45em 0 0;color:#cbd5e1;font-size:.92em}
+.layout{max-width:680px;margin:0 auto}
+@media(min-width:1100px){.layout{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:1.1em;align-items:start}.side{position:sticky;top:1em}}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:0 18px 45px rgba(2,6,23,.45);padding:1.4em 1.5em;margin-bottom:1.1em}
+.tabs{display:flex;gap:.4em;flex-wrap:wrap;margin-bottom:1em}
+.tab{font:inherit;font-weight:700;cursor:pointer;border:1.5px solid var(--line);background:#f8fafc;color:var(--sub);border-radius:999px;padding:.4em 1.05em}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:.9em 1.2em;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:.3em}
+.field label{font-size:.78em;font-weight:700;color:var(--sub);letter-spacing:.06em}
+.field .row{display:flex;align-items:center;gap:.35em;flex-wrap:wrap}
+input[type=number],input[type=text],select{font:inherit;font-size:.95em;padding:.5em .6em;border:1.5px solid var(--line);border-radius:10px;background:#f8fafc;color:var(--ink);outline:none}
+input[type=number]{width:5.2em}input[type=text]{width:11em}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.18);background:#fff}
+.chk{display:inline-flex;align-items:center;gap:.3em;border:1.5px solid var(--line);border-radius:999px;padding:.4em .85em;cursor:pointer;font-weight:600;background:#f8fafc}
+.chk input{accent-color:var(--accent)}
+.btn{font:inherit;font-weight:700;cursor:pointer;border:none;border-radius:12px;padding:.65em 1.5em}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 18px rgba(37,99,235,.35)}
+.btn-ghost{background:#f1f5f9;color:var(--sub);border:1.5px solid var(--line)}
+.hint{font-size:.8em;color:var(--sub);margin-top:.55em;line-height:1.6}
+.err{color:var(--ng);font-size:.85em;font-weight:700;margin-top:.5em}
+.poolinfo{font-size:.88em;color:var(--sub);margin-top:.7em}.poolinfo b{color:var(--ink)}
+#quiz{display:none}
+.qmeta{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:.85em;margin-bottom:.4em;gap:1em}
+.qmeta .tag{font-weight:700;color:var(--accent);background:#eff6ff;border-radius:999px;padding:.15em .8em}
+.qbar{height:7px;background:#e8eef7;border-radius:999px;overflow:hidden;margin-bottom:1.1em}
+.qbar i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,var(--accent));transition:width .35s}
+#word{text-align:center;font-weight:800;line-height:1.35;margin:.35em 0 .9em;font-size:2.5em;word-break:break-word}
+#word.jp{font-size:1.65em}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:1.02em;cursor:pointer;background:#fff;border:1.5px solid var(--line);border-radius:13px;padding:.85em 1.05em;margin:.5em 0}
+.opt:hover:not(:disabled){border-color:var(--accent);background:#f5f9ff}
+.opt:disabled{cursor:default}
+.opt.ok{background:var(--ok-bg);border-color:var(--ok);color:#14532d;font-weight:700}
+.opt.ng{background:var(--ng-bg);border-color:var(--ng);color:#7f1d1d;font-weight:700}
+.free-row{display:flex;gap:.6em;flex-wrap:wrap}
+.free-row input{flex:1;min-width:180px;font:inherit;font-size:1.1em;padding:.65em .8em;border:1.5px solid var(--line);border-radius:12px;background:#f8fafc;outline:none}
+kbd{font-family:inherit;background:#f1f5f9;border:1px solid #cbd5e1;border-bottom-width:2.5px;border-radius:6px;padding:.05em .45em}
+#msg,#prev{margin-top:1em;border-radius:13px;padding:.95em 1.1em;display:none;line-height:1.65}
+#msg.ok,#prev.ok{display:block;background:var(--ok-bg);border:1.5px solid #86efac}
+#msg.ng,#prev.ng{display:block;background:var(--ng-bg);border:1.5px solid #fca5a5}
+.verdict{font-weight:800;font-size:1.08em}.ok .verdict{color:var(--ok)}.ng .verdict{color:var(--ng)}
+#prev{font-size:.95em}#prev .label{font-size:.78em;color:var(--sub);font-weight:700;letter-spacing:.06em}
+#msg .btn{margin-top:.7em}
+#score{color:#cbd5e1;text-align:center;font-size:.92em;min-height:1.4em}
+.progress-head{display:flex;justify-content:space-between;align-items:baseline;gap:1em;flex-wrap:wrap}
+.progress-head .title{font-weight:800}.progress-head .note{font-size:.78em;color:var(--sub)}
+.ringwrap{display:flex;align-items:center;gap:1.1em;margin:.9em 0}
+.ring{width:92px;height:92px;flex:none}
+.ring .pct{font-size:1.25em;font-weight:800}
+.legend{font-size:.88em;line-height:1.9;color:var(--sub)}.legend b{color:var(--ink)}
+.dot{display:inline-block;width:.7em;height:.7em;border-radius:3px;margin-right:.45em}
+.stack{height:12px;border-radius:999px;overflow:hidden;display:flex;background:#e8eef7;margin:.4em 0 .2em}
+.stack i{display:block;height:100%}
+.sec{margin-top:1em}.sec h3{font-size:.85em;color:var(--sub);margin:0 0 .5em}
+.secrow{display:grid;grid-template-columns:4.6em 1fr 3.4em;gap:.6em;align-items:center;font-size:.8em;margin:.28em 0;cursor:pointer;background:none;border:none;font:inherit;text-align:left;width:100%;padding:.1em 0;color:var(--ink)}
+.secrow:hover .seclabel{color:var(--accent);font-weight:700}
+.secbar{height:8px;background:#e8eef7;border-radius:999px;overflow:hidden;display:flex}
+.secbar i{display:block;height:100%}
+.trend{margin-top:1em}.trend h3{font-size:.85em;color:var(--sub);margin:0 0 .45em}
+.trend .marks{font-size:1.05em;letter-spacing:.18em;line-height:1.5;word-break:break-all}
+.trend .o{color:var(--ok);font-weight:800}.trend .x{color:var(--ng);font-weight:800}
+footer{text-align:center;color:#94a3b8;font-size:.8em;margin-top:1.4em}
+@media(max-width:560px){header h1{font-size:1.7em}#word{font-size:2em}#word.jp{font-size:1.4em}.card{padding:1.15em}}
+</style>
+</head>
+<body>
+<header><span class="badge">CLASSICAL JAPANESE</span>
+<h1>古文単語<span class="num">384</span> クイズ</h1>
+<p>範囲・方向・形式を選んで開始。進捗はこのブラウザに保存されます。</p></header>
+<div class="layout">
+<main>
+<section class="card">
+  <div class="tabs" id="range-tabs">
+    <button class="tab on" data-mode="number">番号範囲</button>
+    <button class="tab" data-mode="pos">品詞編</button>
+    <button class="tab" data-mode="wrong">間違えた単語</button>
+  </div>
+  <div id="pane-number">
+    <div class="field"><label>番号範囲</label>
+    <div class="row"><input type="number" id="from" value="1" min="1" max="384"> 〜 <input type="number" id="to" value="384" min="1" max="384"></div></div>
+  </div>
+  <div id="pane-pos" style="display:none">
+    <div class="field"><label>品詞</label>
+    <div class="row">
+      <label class="chk"><input type="checkbox" class="poschk" value="動詞" checked>動詞 108</label>
+      <label class="chk"><input type="checkbox" class="poschk" value="形容詞">形容詞 110</label>
+      <label class="chk"><input type="checkbox" class="poschk" value="形容動詞">形容動詞 33</label>
+      <label class="chk"><input type="checkbox" class="poschk" value="名詞">名詞 58</label>
+      <label class="chk"><input type="checkbox" class="poschk" value="副詞">副詞 38</label>
+      <label class="chk"><input type="checkbox" class="poschk" value="連語">連語 28</label>
+      <label class="chk"><input type="checkbox" class="poschk" value="感動詞">感動詞 4</label>
+      <label class="chk"><input type="checkbox" class="poschk" value="助詞">助詞 1</label>
+      <label class="chk"><input type="checkbox" class="poschk" value="その他">その他 4</label>
+    </div></div>
+  </div>
+  <div id="pane-wrong" style="display:none"><p class="hint" style="margin:0">過去に間違えて、まだ正解していない単語だけを出題します。</p></div>
+  <div class="err" id="range-err"></div>
+  <div class="poolinfo" id="poolinfo"></div>
+  <div class="controls" style="margin-top:1em">
+    <div class="field"><label>方向</label><select id="dir"><option value="kj">古語→現代語</option><option value="jk">現代語→古語</option><option value="mix">ごちゃまぜ</option></select></div>
+    <div class="field"><label>形式</label><select id="fmt"><option value="choice">4択</option><option value="free">自由入力</option><option value="mix">ミックス</option></select></div>
+    <div class="field"><label>出題数（空欄=全問）</label><input type="number" id="count" min="1" placeholder="全問"></div>
+    <div class="field"><label>順序</label><select id="order"><option value="random">ランダム</option><option value="seq">番号順</option></select></div>
+    <button class="btn btn-primary" onclick="start()">開始</button>
+  </div>
+</section>
+
+<section class="card" id="quiz">
+  <div class="qmeta"><span class="tag" id="qtag"></span><span id="qcount"></span></div>
+  <div class="qbar"><i id="qfill" style="width:0%"></i></div>
+  <div id="word"></div><div id="area"></div><div id="msg"></div><div id="prev"></div>
+</section>
+<p id="score"></p>
+
+<section class="card">
+  <div class="progress-head"><span class="title">AI採点（任意）</span><span class="note" id="key-status">APIキー未設定：完全一致判定</span></div>
+  <p class="hint">自分のGemini APIキーを入れると、自由入力の回答をAIが意味と品詞で採点します。キーはこのブラウザ内にだけ保存され、Gemini API以外には送信されません。Google AI StudioでキーにHTTPリファラー制限（oyrar.loc.cc のみ許可）をかけると、漏れても他サイトで使えません。</p>
+  <div class="free-row"><input id="apikey" type="password" autocomplete="off" placeholder="Gemini APIキー" style="flex:1;min-width:180px;font:inherit;padding:.65em .8em;border:1.5px solid var(--line);border-radius:12px;background:#f8fafc">
+  <button class="btn btn-primary" onclick="saveKey()">保存</button>
+  <button class="btn btn-ghost" onclick="clearKey()">削除</button></div>
+</section>
+</main>
+
+<aside class="side">
+<section class="card">
+  <div class="progress-head"><span class="title">進捗・統計</span><span class="note">クッキー保存</span></div>
+  <div class="tabs" id="stat-tabs" style="margin-top:.8em">
+    <button class="tab on" data-stat="all">全体</button>
+    <button class="tab" data-stat="choice">4択</button>
+    <button class="tab" data-stat="free">記述</button>
+  </div>
+  <div class="ringwrap">
+    <svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#e8eef7" stroke-width="11"/><circle id="ring-fg" cx="50" cy="50" r="42" fill="none" stroke="#2563eb" stroke-width="11" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" transform="rotate(-90 50 50)"/><text id="ring-pct" x="50" y="47" text-anchor="middle" class="pct" fill="#1e293b">-%</text><text x="50" y="64" text-anchor="middle" font-size="10" fill="#64748b">正答率</text></svg>
+    <div class="legend" id="stat-legend"></div>
+  </div>
+  <div class="stack" id="stack"></div>
+  <div class="sec"><h3>品詞別（クリックで範囲に設定）</h3><div id="secbars"></div></div>
+  <div class="trend"><h3>直近30問の正誤</h3><div class="marks" id="trend"></div></div>
+</section>
+</aside>
+</div>
+<footer>oyrar.loc.cc</footer>
+<script>
+const WORDS=[[1,"あいなし","つまらない、筋違いだ、むやみに、わけもなく","形容詞"],[2,"あかず","もの足りない、飽きることのない","連語"],[3,"あからさまなり","ほんのちょっと","形容動詞"],[4,"あきらむ","明らかにする、はっきり見る","動詞"],[5,"あく","満足する","動詞"],[6,"あくがる","さまよい出る、心が離れる","動詞"],[7,"あさまし","驚きあきれる、情けない、嘆かわしい","形容詞"],[8,"あし","悪い、不快だ、みにくい","形容詞"],[9,"あそぶ","詩歌、管弦、舞などを楽しむ","動詞"],[10,"あだなり","はかない、むなしい、無駄だ、あてにならない、浮気だ、不誠実だ","形容動詞"],[11,"あたらし","惜しい、もったいない","形容詞"],[12,"あぢきなし","つまらない、無益だ、にがにがしい","形容詞"],[13,"あてなり","高貴だ、身分が高い、上品だ、優美だ","形容動詞"],[14,"あな","あら、まあ、ああ","感動詞"],[15,"あない","事情、物事の内情","名詞"],[16,"あなかしこ","決して～するな","連語"],[17,"あながちなり","強引だ、一途だ","形容動詞"],[18,"あなかま","ああ、やかましい、しっ、静かに","感動詞"],[19,"あはれなり","しみじみとした趣がある","形容動詞"],[20,"あふ","男女が出会い、結婚する","動詞"],[21,"あへなし","どうしようもない、張り合いがない","形容詞"],[22,"あまた","たくさん、数多く","副詞"],[23,"あやし","不思議だ、珍しい、身分が低い、みすぼらしい、不届きだ、道理に外れている","形容詞"],[24,"あやにくなり","不都合だ、残念だ、具合が悪い","形容動詞"],[25,"あらぬ","ほかの、別の、意外な、とんでもない","連語"],[26,"あらはなり","丸見えだ、露骨だ","形容動詞"],[27,"あらまし","予定、計画、将来の希望","名詞"],[28,"あらまほし","理想的だ、望ましい","形容詞"],[29,"あり","いる、ある、生きている","動詞"],[30,"ありあけ","夜が明けてもまだ空に残っている月","名詞"],[31,"ありがたし","めったにない、珍しい","形容詞"],[32,"ありく","動き回る、あちこち移動する","動詞"],[33,"ありつる","先ほどの、さっきの、例の","連語"],[34,"あるかなきか","あるのかないのかわからないほどだ、生きているのかいないのかわからないほどだ","連語"],[35,"あるじ","主人、客をもてなすこと","名詞"],[36,"あるじす","もてなす、ごちそうする","動詞"],[37,"いうなり","優雅だ、上品だ、すぐれている、立派だ","形容動詞"],[38,"いかが","どう～か、どうして～か","副詞"],[39,"いかがはせむ","どうしようか、いや、どうにもならない、どうしたらよいだろうか","連語"],[40,"いかで","なんとかして、どうして～か","副詞"],[41,"いかに","どのように～か、どうして～か、どれほど、実に","副詞"],[42,"いかめし","おごそかだ、厳格だ、盛大だ、激しい、強い","形容詞"],[43,"いさ","さあ、いやあ、さあどうだか","感動詞"],[44,"いさよひ","陰暦の十六夜の月、また、その夜","名詞"],[45,"いそぎ","準備、用意","名詞"],[46,"いたく","ひどく、非常に、あまり、たいして～ない","副詞"],[47,"いたづらなり","無駄である、むなしい","形容動詞"],[48,"いたはる","大切にする、世話をする、苦労する、病気になる","動詞"],[49,"いづく","どこ","名詞"],[50,"いつしか","早く、いつの間にか","副詞"],[51,"いと","たいそう、非常に、たいして、それほど","副詞"],[52,"いとけなし","幼い、あどけない","形容詞"],[53,"いとど","ますます、いっそう","副詞"],[54,"いとほし","気の毒だ、かわいそうだ、いじらしい、かわいい","形容詞"],[55,"いぬ【寝ぬ】","寝る、眠る","動詞"],[56,"いぬ【往ぬ・去ぬ】","去る、行ってしまう、過ぎ去る、経過する","動詞"],[57,"いはけなし","幼い、あどけない","形容詞"],[58,"いふかひなし","どうしようもない、言いようがない、身分が低い","形容詞"],[59,"いぶせし","気が晴れない、うっとうしい","形容詞"],[60,"いふばかりなし","言葉では言い尽くせない","連語"],[61,"いふもおろかなり","言葉では言い尽くせない","連語"],[62,"いへばさらなり","今さら言うまでもない","連語"],[63,"いまいまし","不吉だ、縁起が悪い","形容詞"],[64,"います","いらっしゃる、～ていらっしゃる","動詞"],[65,"いまめかし","現代風だ、当世風だ、はなやかだ","形容詞"],[66,"いみじ","はなはだしい、たいそう、とてもよい、とても悪い","形容詞"],[67,"いむ","忌み嫌う、慎む","動詞"],[68,"いらふ","返事をする、答える","動詞"],[69,"いろ","風情、表情、顔色、気配、態度、恋愛、色欲","名詞"],[70,"うかぶ","水面に浮かぶ、暗記する、暗唱する、出世させる","動詞"],[71,"うし","つらい、ゆううつだ、気が進まない、いやだ","形容詞"],[72,"うしろめたし","不安だ、気がかりだ","形容詞"],[73,"うしろやすし","心配事がない、安心だ、頼もしい","形容詞"],[74,"うす","死ぬ、消える","動詞"],[75,"うたて","いやで、情けなく、ますますひどく","副詞"],[76,"うたてし","いやだ、いとわしい、情けない、気の毒だ","形容詞"],[77,"うちつけなり","突然だ、だしぬけだ、ぶしつけだ、露骨だ、軽率だ","形容動詞"],[78,"うち・だいり","宮中、天皇","名詞"],[79,"うつくし","かわいい、いとしい、きれいだ、立派だ","形容詞"],[80,"うつつ","現実、正気","名詞"],[81,"うつる","移動する、色あせる、盛りが過ぎる、変わる","動詞"],[82,"うつろふ","移動する、色づく、色あせる、散る、心変わりする","動詞"],[83,"うるさし","わずらわしい、面倒だ、嫌味だ","形容詞"],[84,"うるせし","達者だ、利発だ","形容詞"],[85,"うるはし","端正で美しい、美しく立派だ","形容詞"],[86,"え（～ず）","～できない","連語"],[87,"えもいはず","なんとも言いようがない","連語"],[88,"えんなり","優美だ、なまめかしく美しい","形容動詞"],[89,"おきつ","あらかじめ決めておく、指図する、命令する","動詞"],[90,"おくる","取り残される、先立たれる、劣る","動詞"],[91,"おこす","こちらによこす、送ってくる","動詞"],[92,"おこたる","休む、怠ける、病気がなおる、快方に向かう","動詞"],[93,"おこなふ","仏道修行をする、勤行する","動詞"],[94,"おごる","思い上がる、傲慢に振る舞う、ぜいたくをする","動詞"],[95,"おと","声、音、噂、評判、便り、音沙汰","名詞"],[96,"おとなし","思慮分別がある、大人びて落ち着いている","形容詞"],[97,"おとなふ","音を立てる、声を出す、訪問する、手紙を出す","動詞"],[98,"おどろおどろし","おおげさだ、仰々しい、不気味だ、おそろしい","形容詞"],[99,"おどろく","目を覚ます、はっと気がつく","動詞"],[100,"おのづから","たまたま、偶然に、自然と、ひょっとして","副詞"],[101,"おはす","いらっしゃる、～ていらっしゃる","動詞"],[102,"おぼえ","評判、人望、噂、感じ、感覚、寵愛を受けること","名詞"],[103,"おほかた（～ず）","全く、少しも～ない、一般に、おおよそ","連語"],[104,"おほけなし","身のほど知らずだ、分不相応だ、恐れ多い、もったいない","形容詞"],[105,"おぼす","お思いになる","動詞"],[106,"おぼつかなし","はっきりしない、ぼんやりしている、気がかりだ、不安だ","形容詞"],[107,"おほとのごもる","お眠りになる、お休みになる","動詞"],[108,"おほやけ","宮中、朝廷、天皇","名詞"],[109,"おぼゆ","思われる、感じる、思い出される","動詞"],[110,"おぼろけ（げ）なり","普通だ、並一通りだ、並大抵ではない、格別だ","形容動詞"],[111,"おもしろし","趣深い、風流だ、興味が深い、愉快だ","形容詞"],[112,"およすく","成長する、大人びる、ませる","動詞"],[113,"おろかなり","おろそかだ、いいかげんだ","形容動詞"],[114,"かきくらす","悲しみにくれる","動詞"],[115,"かく","こう、このように","副詞"],[116,"かげ","光、姿","名詞"],[117,"かこつ","嘆く、不平を言う、他人のせいにする","動詞"],[118,"かしがまし（かしかまし）","やかましい","形容詞"],[119,"かしこし","恐れ多い、恐ろしい、賢い、すばらしい、立派だ、幸運だ、はなはだしく","形容詞"],[120,"かしこまる","恐れ敬う、恐縮する、お礼を言う、わびる、正座する、承知する","動詞"],[121,"かしづく","大切に育てる、大事に世話をする","動詞"],[122,"かずならず","取るに足りない、物の数ではない","連語"],[123,"かたくななり","無教養だ、頑固だ","形容動詞"],[124,"かたし","難しい、めったにない","形容詞"],[125,"かたち","姿、顔だち、器量","名詞"],[126,"かたはらいたし","みっともない、苦々しい、気の毒だ、はずかしい","形容詞"],[127,"かたほなり","不十分だ、未熟だ","形容動詞"],[128,"かたみ","思い出の品、遺品","名詞"],[129,"かたみに","お互いに、交互に","副詞"],[130,"かづく【被く】","かぶる、かぶせる、ほうびとして与える、いただく","動詞"],[131,"かづく【潜く】","水の中にもぐる、水の中にもぐらせる","動詞"],[132,"かなし","いとしい、かわいい、趣がある、心ひかれる","形容詞"],[133,"かひなし","効果がない、無駄だ、どうしようもない","形容詞"],[134,"かまふ","準備する、用意する、計画する","動詞"],[135,"がり","～のもとに","助詞"],[136,"かる","離れる、疎遠になる","動詞"],[137,"きこしめす","お聞きになる、召し上がる","動詞"],[138,"きこゆ","申し上げる、聞こえる、～申し上げる","動詞"],[139,"きは","身分、地位、程度","名詞"],[140,"きょうず","おもしろがる","動詞"],[141,"きよげなり","小ぎれいで美しい、きれいだ","形容動詞"],[142,"きよらなり","清らかで美しい、華やかで美しい","形容動詞"],[143,"ぐす","共に行く、そなわる、連れて行く、そなえる","動詞"],[144,"くちをし","残念だ、情けない、つまらない、物足りない","形容詞"],[145,"くまなし","陰がない、隠れている部分がない、精通している、欠けた点がない","形容詞"],[146,"くもゐ","宮中、空、はるか遠く離れたところ、都","名詞"],[147,"けいす","皇后や皇太子に申し上げる","動詞"],[148,"けうなり","めったにない、不思議だ、驚くべきだ","形容動詞"],[149,"けしうはあらず","それほど悪くはない","連語"],[150,"けしからず","奇怪だ、異様だ、不都合だ","連語"],[151,"けしき","様子、状態、気配、きざし、兆候","名詞"],[152,"げに","なるほど、確かに、本当に","副詞"],[153,"けはひ","様子、雰囲気、感じ","名詞"],[154,"こうず","疲れる、体が弱る、困る","動詞"],[155,"ここち","気持ち、気分、病気、気分が悪いこと","名詞"],[156,"ここら","たくさん、数多く、たいそう、はなはだ","副詞"],[157,"こころあり","風流を解する心がある、分別がある、思いやりがある","連語"],[158,"こころうし","情けない、つらい、不愉快だ、気にくわない","形容詞"],[159,"こころぐるし","気の毒だ、つらい、心配だ","形容詞"],[160,"こころざし","愛情、誠意、謝礼","名詞"],[161,"こころづきなし","不愉快だ、気にくわない","形容詞"],[162,"こころなし","思慮がない、思いやりがない、風流心のない","形容詞"],[163,"こころにくし","奥ゆかしい、心ひかれる、上品だ","形容詞"],[164,"こころばへ","気遣い、気立て、性格、趣向、風情","名詞"],[165,"こころもとなし","待ち遠しい、じれったい、不安だ、気がかりだ","形容詞"],[166,"こころやすし","安心だ、親しい","形容詞"],[167,"こころやる","気を晴らす","動詞"],[168,"こしかた","通り過ぎてきたところ、過ぎ去った時間、過去","名詞"],[169,"こちたし","仰々しい、大げさだ、非常に多い、はなはだしい","形容詞"],[170,"こちなし","無作法だ、無礼だ、無骨だ、無風流だ","形容詞"],[171,"ごとし","～のようだ","その他"],[172,"ことやうなり","普通とは違っている様子だ","形容動詞"],[173,"ことわり","道理、筋道、理由、わけ","名詞"],[174,"ことわる","説明する、判断する","動詞"],[175,"このかみ","年長者、兄または姉","名詞"],[176,"こはし","堅い、こわばっている、強い、手ごわい","形容詞"],[177,"こまやかなり","精細で美しい、心がこもっている、色が濃い","形容動詞"],[178,"ごらんず","ご覧になる","動詞"],[179,"さ","そう、そのように","副詞"],[180,"さうざうし","物足りない、心寂しい","形容詞"],[181,"さうなし","並ぶ者がない、すばらしい","形容詞"],[182,"ざえ","学問、漢詩文の知識、才能、教養","名詞"],[183,"さかし","しっかりしている、かしこい、賢明だ","形容詞"],[184,"さがなし","意地が悪い、口やかましい","形容詞"],[185,"さすがに","そうは言ってもやはり","副詞"],[186,"さて","そのままで、そうして、ところで","その他"],[187,"さながら","そのまま、全部","副詞"],[188,"さはれ（さばれ）","どっちにもなれ、それはそうだが","感動詞"],[189,"さぶらふ","お仕えする、参上する、おります、ございます","動詞"],[190,"さらなり","言うまでもない、もちろんだ","形容動詞"],[191,"さらに（～ず）","まったく～ない、全然～ない","副詞"],[192,"さりとも","そうであっても、だからといって、いくらなんでも","副詞"],[193,"さる【然る】","もっともな、しかるべき、相当な、そのような、そんな","その他"],[194,"さる【避る】","避ける、断る、辞退する","動詞"],[195,"さるは","というのは、実は、そうではあるが、そのくせ実は","その他"],[196,"さるべき","ふさわしい、相応な、立派な、そうなって当然の","連語"],[197,"さるものにて","もちろんのこととして、言うまでもなく","連語"],[198,"さればこそ","思ったとおりだ、案の定だ","連語"],[199,"しかり","そうである","動詞"],[200,"しげし","草木が生い茂っている、数量・回数が多い、絶え間がない、わずらわしい","形容詞"],[201,"したたむ","整理する、処理する、用意する、支度する","動詞"],[202,"しのぶ","人目を避ける、つつみ隠す、思い慕う、なつかしむ","動詞"],[203,"しほたる","ぐっしょり濡れる、涙で袖が濡れる","動詞"],[204,"しる","親しく付き合う、世話をする、治める","動詞"],[205,"しるし","はっきりしている、目立っている","形容詞"],[206,"しろしめす","ご存じである、お治めになる、領有なさる","動詞"],[207,"す","する、行う、作る","動詞"],[208,"すきずきし","風流である、色好みである、恋愛好きである","形容詞"],[209,"すごし","気味が悪い、物寂しい、すばらしい","形容詞"],[210,"すさぶ","気の向くままにする、気の向くままに～する","動詞"],[211,"すさまじ","興ざめだ、もの寂しい","形容詞"],[212,"すずろなり","わけもなく、あてもなく、やたら、むやみ","形容動詞"],[213,"ずちなし","どうしようもない、なすすべがない","形容詞"],[214,"すなはち","すぐに、即座に","副詞"],[215,"すむ","住む、夫婦となる","動詞"],[216,"せうそこ","手紙、便り、取り次ぎの依頼、訪問","名詞"],[217,"せうと","兄または弟","名詞"],[218,"せちなり","切実だ、すばらしい、感極まる、大切だ、一途に","形容動詞"],[219,"せむ（ん）かたなし","どうしようもない、なすすべがない","連語"],[220,"せめて","強いて、無理に、非常に、ひどく","副詞"],[221,"そうす","天皇や上皇に申し上げる","動詞"],[222,"そこはかとなし","はっきりわからない、これといった理由がない、とりとめがない","形容詞"],[223,"そのかみ","昔、当時、あの頃、その時","名詞"],[224,"そらごと","嘘、作りごと","名詞"],[225,"たえて","少しも、全く","副詞"],[226,"たがふ","食い違う、そむく","動詞"],[227,"たてまつる","差し上げる、召し上がる、お召しになる","動詞"],[228,"たのし","楽しい、豊かだ、裕福だ","形容詞"],[229,"たのむ","あてにする、たよる、あてにさせる","動詞"],[230,"たのもし","当てにできる、期待できる、豊かだ、裕福だ","形容詞"],[231,"たはぶる","遊ぶ、ふざける","動詞"],[232,"たまはる","いただく、頂戴する、お与えになる","動詞"],[233,"たまふ","お与えになる、くださる、お～になる、～なさる","動詞"],[234,"ためらふ","体を休ませる、養生する、感情を抑える、気を静める","動詞"],[235,"たゆし","疲れている、だるい、気が利かない、にぶい","形容詞"],[236,"たより","よりどころ、頼みとするもの、よい機会、縁、手がかり","名詞"],[237,"ちぎり","約束、宿縁、因縁、夫婦の縁","名詞"],[238,"ちぎる","約束する、愛を誓う、夫婦となる","動詞"],[239,"ついで","順序、機会","名詞"],[240,"つかうまつる","お仕えする、～して差し上げる、お～申し上げる","動詞"],[241,"つきかげ","月の光","名詞"],[242,"つきづきし","ふさわしい、似つかわしい、好ましい","形容詞"],[243,"つたなし","下手だ、未熟だ、愚かだ、劣っている","形容詞"],[244,"つつまし","気が引ける、遠慮される、きまりが悪い","形容詞"],[245,"つつむ","隠す、遠慮する","動詞"],[246,"つとめて","早朝、翌朝","名詞"],[247,"つゆ（～ず）","まったく～ない、全然～ない","副詞"],[248,"つらし","冷淡だ、つらい","形容詞"],[249,"つれづれなり","退屈だ、手持ちぶさただ、もの寂しい","形容動詞"],[250,"つれなし","冷淡だ、無関心だ、さりげない","形容詞"],[251,"て","筆跡、文字、手段、方向","名詞"],[252,"とがむ","非難する、怪しむ、不審に思う、問いただす","動詞"],[253,"ときめく","時勢に合って栄える、栄えている、かわいがられる","動詞"],[254,"とく","早く、さっそく、急に","副詞"],[255,"ところせし","窮屈だ、気づまりだ、場所が狭い、余地がない","形容詞"],[256,"とし","速い、早い","形容詞"],[257,"としごろ","長年の間、数年間","名詞"],[258,"とぶらふ","訪問する、見舞う、弔問する、とむらう","動詞"],[259,"とみに","すぐには、急には","副詞"],[260,"な（～そ）","～するな、～してくれるな","連語"],[261,"なかなか","中途半端に、なまじっか、かえって、むしろ","副詞"],[262,"なかなかなり","中途半端だ、なまじっかだ","形容動詞"],[263,"ながむ【眺む】","物思いにふける、ぼんやりと見やる、遠くを見渡す","動詞"],[264,"ながむ【詠む】","詩歌を詠みあげる、詩歌を作る","動詞"],[265,"なごり","余情、面影","名詞"],[266,"なさけ","風流の心、情趣、思いやり、情愛","名詞"],[267,"なし","不存在である、留守だ","形容詞"],[268,"な～そ","どうか～しないでほしい、～してくれるな","連語"],[269,"なつかし","心ひかれる、親しみがもてる","形容詞"],[270,"なづむ","滞る、先に進めずにいる、悩み苦しむ、こだわる","動詞"],[271,"なのめなり","普通だ、平凡だ、いいかげんだ","形容動詞"],[272,"なべて","すべて、一般に、総じて","副詞"],[273,"なほ","やはり、さらに、いっそう","副詞"],[274,"なほざりなり","いいかげんだ","形容動詞"],[275,"なまめかし","優雅だ、優美だ、若々しく美しい、みずみずしい","形容詞"],[276,"なめし","無礼だ、失礼だ","形容詞"],[277,"なやむ","わずらう、病気で苦しむ","動詞"],[278,"ならふ","慣れる、慣れ親しむ、学ぶ、学習する","動詞"],[279,"にくし","気にいらない、しゃくにさわる、みにくい、見苦しい","形容詞"],[280,"にほふ","照り輝く、美しく照り映える","動詞"],[281,"ねたし","しゃくにさわる、くやしい","形容詞"],[282,"ねんごろなり","熱心だ、ていねいだ、親密だ","形容動詞"],[283,"ねんず","がまんする、心の中で祈る","動詞"],[284,"のたまふ","おっしゃる","動詞"],[285,"ののしる","大声をあげて騒ぐ、評判になる、勢いがさかんだ","動詞"],[286,"はかなし","頼りない、あてにならない、ちょっとした、とるに足らない","形容詞"],[287,"はかばかし","しっかりしている、はっきりしている、確かだ","形容詞"],[288,"はしたなし","間が悪い、みっともない、中途半端だ","形容詞"],[289,"はた","ひょっとして、やはり、また","副詞"],[290,"はづかし","立派だ、すぐれている、きまりが悪い","形容詞"],[291,"はな","桜の花、梅の花","名詞"],[292,"はべり","お仕えする、あります、おります","動詞"],[293,"はらから","兄弟姉妹","名詞"],[294,"ひがこと","誤り、まちがい、悪事","名詞"],[295,"ひがひがし","ひねくれている","形容詞"],[296,"ひねもす","一日中","副詞"],[297,"ひま","瞬間、絶え間、合い間、不仲、絶好の機会","名詞"],[298,"びんなし","不都合だ、都合が悪い","形容詞"],[299,"ふみ","手紙、書物、学問、漢詩","名詞"],[300,"ふる","古くなる、年をとる、老いる","動詞"],[301,"ふるさと","古都、旧都、生まれ故郷、なじみの土地、自宅、我が家","名詞"],[302,"ほい","本来の意志、本来の目的","名詞"],[303,"ほいなし","残念だ、不本意だ、もの足りない","形容詞"],[304,"ほだし","束縛するもの、妨げ、手かせ足かせ","名詞"],[305,"ほど","ころ、広さ、身分、様子","名詞"],[306,"まゐらす","さしあげる、～してさしあげる、お～申し上げる","動詞"],[307,"まゐる","参上する、召し上がる、お召しになる","動詞"],[308,"まうく","蓄積する、作る、設置する、得をする、利益を得る","動詞"],[309,"まうけ","用意、準備、ごちそう","名詞"],[310,"まうす","申し上げる、～し申し上げる","動詞"],[311,"まうづ","参上する、うかがう、参拝する","動詞"],[312,"まかる","退出する、さがる、参る","動詞"],[313,"まさなし","よくない、正しくない、けしからん、見苦しい、みっともない","形容詞"],[314,"まだし","まだその時期ではない、不十分だ、未熟だ","形容詞"],[315,"まどふ","思い乱れる、思い悩む、あわてる","動詞"],[316,"まねぶ","まねする、そのまま伝える、学ぶ","動詞"],[317,"まばゆし","まぶしい、美しい、すばらしい、恥ずかしい","形容詞"],[318,"まほし","～たい、～たがる、～てほしい","形容詞"],[319,"ままに","～するとすぐに、～ので、～につれて","連語"],[320,"まめなり","誠実だ、まじめだ、実用的だ","形容動詞"],[321,"まめやかなり","誠実だ、まじめだ、実用的だ","形容動詞"],[322,"まもる","じっと見つめる、見守る","動詞"],[323,"まれびと・まらうと・まらうど","客","名詞"],[324,"みぐしおろす","髪の毛をそり落として出家する","連語"],[325,"みそかなり","ひそかに、こっそり","形容動詞"],[326,"みゆ","見える、見られる、現れる、結婚する","動詞"],[327,"みる","見る、会う、結婚する","動詞"],[328,"むげなり","ひどい","形容動詞"],[329,"むつかし","うっとうしい、不快だ、わずらわしい、気味が悪い","形容詞"],[330,"めざまし","気にくわない、心外だ、立派だ、すばらしい","形容詞"],[331,"めづ","愛する、かわいがる、ほめる","動詞"],[332,"めづらし","新鮮だ、目新しい、賞賛すべきだ","形容詞"],[333,"めでたし","すばらしい、立派だ","形容詞"],[334,"めやすし","感じがよい、無難だ","形容詞"],[335,"もてなす","振る舞う、待遇する、応対する、もてはやす","動詞"],[336,"ものぐるほし","正気を失ったような","形容詞"],[337,"ものす","～する、ある、いる、行く、来る","動詞"],[338,"もよほす","せき立てる、催促する","動詞"],[339,"やうやう（く）","しだいに、だんだんと","副詞"],[340,"やをら","静かに、そっと","副詞"],[341,"やがて","そのまま、すぐに、ただちに","副詞"],[342,"やさし","優雅だ、優美だ、つらい、はずかしい","形容詞"],[343,"やすらふ","立ち止まる、たたずむ、ためらう","動詞"],[344,"やつす","目立たないようにする、地味な姿に変える、出家する","動詞"],[345,"やむごとなし","高貴だ、並々でない、捨ておけない","形容詞"],[346,"やる","行かせる、送る","動詞"],[347,"ゆゑ","理由、原因、事情、風情、趣","名詞"],[348,"ゆかし","見たい、知りたい、行きたい、心がひかれる","形容詞"],[349,"ゆくりなく","突然に、不意に、思いがけなく","副詞"],[350,"ゆくりなし","思いがけない、突然だ、不用意だ、軽率だ","形容詞"],[351,"ゆめ（～な）","決して～するな","連語"],[352,"ゆめゆめ","決して～するな、決して～ない、ちっとも～ない","副詞"],[353,"ゆゆし","いまわしい、不吉だ、はなはだしい","形容詞"],[354,"ゆるす","解放する、自由にする、認める、評価する","動詞"],[355,"よ","男女の仲、世間、俗世","名詞"],[356,"よをすつ","俗世間を離れて、出家する","連語"],[357,"よし【良し・好し・善し】","すぐれている、美しい、かしこい","形容詞"],[358,"よし【由】","由緒、いわれ、理由、事情、いきさつ、手段、方法、風情","名詞"],[359,"よしなし","つまらない、理由がない","形容詞"],[360,"よすが","親類、縁者、身や心を寄せる所、ゆかり","名詞"],[361,"よに","非常に、たいそう、決して～ない","副詞"],[362,"よも～じ","まさか～ではないだろう","連語"],[363,"よもすがら","一晩中","副詞"],[364,"よろし","まあまあよい、好ましい","形容詞"],[365,"よろづ","多くの数、さまざま","名詞"],[366,"らうがはし","乱雑だ、うるさい","形容詞"],[367,"らうたし","かわいい、いとしい","形容詞"],[368,"らうらうじ","巧みだ、物慣れている、上品だ","形容詞"],[369,"れい","先例、前例、普段、いつものこと","名詞"],[370,"ゐる","座る、座っている、引き連れる","動詞"],[371,"をかし","趣がある、風情がある","形容詞"],[372,"をこがまし","ばかばかしい、まがぬけている、さしでがましい","形容詞"],[373,"をこなり","愚かだ、ばかげている","形容動詞"],[374,"をさをさ（～ず）","ほとんど～ない、めったに～ない","連語"],[375,"をし","愛らしい、いとしい、かわいらしい","形容詞"],[376,"をりふし","その時々、季節、ちょうどその時","名詞"],[377,"わざと","わざわざ、特に、とりわけ","副詞"],[378,"わたる","行く、来る、通る、いらっしゃる","動詞"],[379,"わづらふ","悩む、病気になる、～するのに苦労する","動詞"],[380,"わななく","体、声が震える","動詞"],[381,"わびし","心細い、寂しい、つらい、情けない","形容詞"],[382,"わぶ","気落ちする、嘆く、困る、当惑する","動詞"],[383,"わりなし","無理だ、無茶だ、どうしようもない","形容詞"],[384,"わろし","よくない、ぱっとしない、好ましくない","形容詞"]];
+const POSLIST=["動詞", "形容詞", "形容動詞", "名詞", "副詞", "連語", "感動詞", "助詞", "その他"];
+const COLLIDE={}; "1:12,144,173,212,359;2:303;4:207,327;5:207;6:136;7:76,144,158,381;8:24,63,66,155,184,209,244,279,288,290,298,329;9:264;10:47,133,286,320,321;11:104;12:1,144,359;13:37,88,139,163,275,305,342,345,368;14:18,89,364;15:347,358;16:207,260,337,351,352;18:14,118,183,184,287,340;19:29,132,337,371;20:207,326,327;21:58,133,213,219,383;22:156;23:29,31,58,139,148,173,305,337;24:8,144,150,298,303;26:77;27:134;29:19,23,30,34,37,47,96,106,132,145,157,172,176,177,183,195,199,200,205,206,208,235,243,253,267,270,287,290,295,300,337,357,368,370,371,372,373;30:29,337;31:23,124,148;32:81,82,207;34:29,337;35:36;36:35,179,207,309;37:13,29,79,85,119,163,275,290,330,333,337,342,357,368;38:40,41;39:43,71,75,76,157,162,266;40:38,41;41:38,40;42:176,220;43:39;44:100,175,217,289;45:134,201,309,350;46:51,75,169,220,361;47:10,29,337;48:121,155,204,207,379;49:236;50:254;51:46,66,149,156,169,179,220,361;52:57;53:75,179,273;54:76,79,126,132,159,179,367;56:207;57:52;58:21,23,87,133,139,213,219,305,383;59:329;60:61;61:60;62:190;63:8,353;64:101,378;66:8,51,156,169,179,353,361;68:207;69:151,164,208,347,358,371;70:207;71:39,76,158,159,248,342,381;72:106,165;73:166;75:39,46,53,220;76:7,39,54,71,126,144,158,159,381;77:26,350;78:108,146,221;79:37,54,85,119,132,141,290,330,333,367,375;80:336;81:32,82,207;82:32,81,207;83:200,329;85:37,79,119,290,317,330,333,357;87:58;88:13,275,317,342,357;89:14,207;92:155;93:207;94:207,335;95:102,216,285;96:29,157,337;97:207,216,258,299;98:169;100:44,289;101:64,378;102:95,109,153,285,334;103:225,272;104:11,119;106:29,72,165,337;108:78,146,221;109:102,153;110:271;111:158,161,170;112:207,234;113:271,274;116:125;117:207,382;118:18,184;119:37,79,85,104,156,181,209,218,290,317,330,333;120:207;121:48,204,207;123:182;124:31,148;125:116;126:54,76,159,288,313,342;127:243,314;130:232;132:19,29,54,79,163,269,337,367,371,375;133:10,21,58,213,219,383;134:27,45,201,207,309;136:6;137:227,307;138:147,221,240,306,310;139:13,23,58,305;141:79,317,357;142:317,357;143:337,378;144:1,7,12,24,76,158,180,303,359,381;145:29,337;146:78,108,305;147:138,310;148:23,31,124;149:51;150:24,298;151:69,153,172,305;153:102,109,151,172,305,334;154:382;155:8,48,92,277,379;156:22,51,66,119,169,179,353,361;157:29,39,96,207,266,337;158:7,71,76,111,144,159,161,248,330,342,381;159:54,71,76,126,158,248,342,381;161:111,158,330;162:39,266;163:13,37,132,269,368;164:69,347,358,371;165:72,106;166:73;168:305;169:46,51,66,98,156,220,353,361;170:111,276;172:29,151,153,305,337;173:1,23,212,222,347,358,359,377;174:207;175:44,289;176:29,42,220,337;177:29,317,337,357;179:36,51,53,54,66,156,185,186,188,192,195,196,199,273,309,361;180:144,381;181:119,209,218,317,330,333;182:123,299;183:18,29,287,337,357;184:8,18,118;185:179,273,289;186:179,187,305,341;187:186,316,341;188:179;189:207,240,292,307,311;190:62;191:247;192:179;194:202,207;195:29,179,337;196:179,242;199:29,179,337;200:29,83,297,329,337;201:45,134,207,309;202:194,245;204:48,121,207;205:29,287,337;206:29,337;207:4,5,16,20,32,36,48,56,68,70,81,82,89,93,94,97,112,117,120,121,134,157,174,189,194,201,204,210,229,232,234,236,238,240,245,252,258,260,264,278,283,292,304,307,308,311,312,316,319,324,326,327,331,335,337,338,344,351,352,354,356,379,382;208:29,69,337;209:8,119,181,218,317,329,330,333,381;210:207,337;211:249,381;212:1,173;213:21,58,133,219,383;214:259,319,341;215:238;216:95,97,258,299;217:44,289;218:119,181,209,317,330,333;219:21,58,133,213,383;220:42,46,51,75,169,176,361;221:78,108,138,310;222:173,347,358,359;223:314,376;225:103;227:137,240,307;228:230;229:207;230:228;232:130,207,233;233:232;234:112,207;235:29,337;236:49,207,239,305;237:238;238:207,215,237;239:236,297;240:138,189,207,227,292,306,310;242:196,364;243:29,127,314,337,373;244:8,290;245:202,207;247:191;248:71,158,159,250,342,381;249:211,381;250:248;251:358;252:207;253:29,337;254:50,259;258:97,207,216;259:214,254,341;260:16,207,268,337,351,352;261:262;262:261,288;264:9,207,308;266:39,157,162;267:29,337;268:260;269:132,163;270:29,337;271:110,113,274;272:103;273:53,179,185,289;274:113,271;275:13,37,88,317,342,357;276:170;277:155;278:207,316;279:8,281,313;281:279;283:207;285:95,102;286:10;287:18,29,183,205,337;288:8,126,262,313;289:44,100,175,185,217,273;290:8,29,37,79,85,119,244,330,333,337,357;292:189,207,240;295:29,337;297:200,239;298:8,24,150;299:97,182,216;300:29,337;303:2,24,144;304:207;305:13,23,58,139,146,151,153,168,172,186,236;306:138,240,310;307:137,189,207,227,311;308:207,264;309:36,45,134,179,201,350;310:138,147,221,240,306;311:189,207,307;312:207;313:126,279,288,384;314:127,223,243;315:379;316:187,207,278,341;317:85,88,119,141,142,177,181,209,218,275,330,333,357;319:207,214,337,341;320:10,321;321:10,320;324:207,344,356;326:20,207,327;327:4,20,207,326;329:8,59,83,200,209;330:37,79,85,119,158,161,181,209,218,290,317,333;331:207;333:37,79,85,119,181,209,218,290,317,330;334:102,153;335:94,207;336:80;337:16,19,23,29,30,34,37,47,96,106,132,143,145,157,172,176,177,183,195,199,200,205,206,207,208,210,235,243,253,260,267,270,287,290,295,300,319,351,352,357,368,370,371,372,373,378,379;338:207;340:18;341:186,187,214,259,316,319;342:13,37,71,88,126,158,159,248,275,381;344:207,324,356;345:13;347:15,69,164,173,222,358,359,371;350:45,77,309;351:16,207,260,337,352;352:16,207,260,337,351,361;353:63,66,156,169;354:207;355:356;356:207,324,344,355;357:29,37,85,88,141,142,177,183,275,290,317,337;358:15,69,164,173,222,251,347,359,371;359:1,12,144,173,222,347,358;361:46,51,66,156,169,179,220,352;364:14,242;367:54,79,132,375;368:13,29,37,163,337;370:29,337;371:19,29,69,132,164,337,347,358;372:29,337;373:29,243,337;375:79,132,367;376:223;377:173;378:64,101,143,337;379:48,155,207,315,337;381:7,71,76,144,158,159,180,209,211,248,249,342;382:117,154,207;383:21,58,133,213,219;384:313".split(";").filter(Boolean).forEach(s=>{const i=s.indexOf(":");COLLIDE[s.slice(0,i)]=new Set(s.slice(i+1).split(",").map(Number))});
+const $=id=>document.getElementById(id);
+let pool=[],idx=0,score=0,total=0,cur=null,curDir='kj',curFmt='choice',answered=false,rangeMode='number',statMode='all';
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function loadProg(){try{const m=document.cookie.match(/(?:^|; )kobun384=([^;]*)/);if(m)return JSON.parse(decodeURIComponent(m[1]))}catch(e){}try{return JSON.parse(localStorage.getItem('kobun384')||'{}')}catch(e){return{}}}
+let prog=loadProg();
+for(const k of['choice','free']){prog[k]=prog[k]||{ok:0,ng:0,learned:{}};prog[k].missed=prog[k].missed||{};prog[k].history=prog[k].history||[]}
+function saveProg(){const s=encodeURIComponent(JSON.stringify(prog));document.cookie='kobun384='+s+'; max-age='+(60*60*24*365)+'; path=/; SameSite=Lax';try{localStorage.setItem('kobun384',JSON.stringify(prog))}catch(e){}}
+function statData(mode){
+  if(mode!=='all')return prog[mode];
+  const learned={},missed={};
+  for(const k of['choice','free']){Object.assign(learned,prog[k].learned);Object.assign(missed,prog[k].missed)}
+  for(const n in learned)delete missed[n];
+  const hist=[...prog.choice.history,...prog.free.history].sort((a,b)=>a[0]-b[0]).slice(-30);
+  return{ok:prog.choice.ok+prog.free.ok,ng:prog.choice.ng+prog.free.ng,learned,missed,history:hist};
+}
+function showProg(){
+  const d=statData(statMode),learned=Object.keys(d.learned).length,missed=Object.keys(d.missed).filter(n=>!d.learned[n]).length;
+  const unlearned=384-learned-missed,tot=d.ok+d.ng,acc=tot?Math.round(d.ok/tot*100):null;
+  $('ring-pct').textContent=acc===null?'-%':acc+'%';
+  $('ring-fg').style.strokeDashoffset=264-(acc===null?0:264*acc/100);
+  $('stat-legend').innerHTML='<span class="dot" style="background:#16a34a"></span>覚えた <b>'+learned+'</b>語<br>'
+    +'<span class="dot" style="background:#f59e0b"></span>間違えたまま <b>'+missed+'</b>語<br>'
+    +'<span class="dot" style="background:#cbd5e1"></span>未学習 <b>'+unlearned+'</b>語<br>'
+    +'正解 <b>'+d.ok+'</b> ・ 不正解 <b>'+d.ng+'</b>';
+  $('stack').innerHTML='<i style="background:#16a34a;width:'+(learned/3.84)+'%"></i><i style="background:#f59e0b;width:'+(missed/3.84)+'%"></i>';
+  let html='';
+  for(const p of POSLIST){const ws=WORDS.filter(w=>w[3]===p),size=ws.length;let l=0,m=0;
+    for(const w of ws){if(d.learned[w[0]])l++;else if(d.missed[w[0]])m++}
+    html+='<button class="secrow" onclick="pickPos(\''+p+'\')"><span class="seclabel">'+p+'</span>'
+      +'<span class="secbar"><i style="background:#16a34a;width:'+(l/size*100)+'%"></i><i style="background:#f59e0b;width:'+(m/size*100)+'%"></i></span>'
+      +'<span>'+l+'/'+size+'</span></button>'}
+  $('secbars').innerHTML=html;
+  const hist=(d.history||[]).slice(-30);
+  $('trend').innerHTML=hist.length?hist.map(h=>h[1]?'<span class="o">○</span>':'<span class="x">×</span>').join(''):'<span class="hint">まだ記録がありません</span>';
+  updatePoolInfo();
+}
+function pickPos(p){setMode('pos');document.querySelectorAll('.poschk').forEach(c=>c.checked=c.value===p);updatePoolInfo();window.scrollTo({top:0,behavior:'smooth'})}
+function currentPool(){
+  if(rangeMode==='number'){const f=+$('from').value||1,t=+$('to').value||384;
+    return{words:WORDS.filter(w=>w[0]>=Math.min(f,t)&&w[0]<=Math.max(f,t)),error:null}}
+  if(rangeMode==='pos'){const sel=new Set([...document.querySelectorAll('.poschk:checked')].map(c=>c.value));
+    if(!sel.size)return{words:[],error:'品詞を1つ以上選んでください'};
+    return{words:WORDS.filter(w=>sel.has(w[3])),error:null}}
+  const missed=new Set();
+  for(const k of['choice','free'])for(const n in prog[k].missed)if(!prog[k].learned[n])missed.add(+n);
+  return{words:WORDS.filter(w=>missed.has(w[0])),error:null};
+}
+function updatePoolInfo(){const p=currentPool();
+  $('range-err').textContent=p.error||'';
+  $('poolinfo').innerHTML=p.error?'':'対象 <b>'+p.words.length+'</b>語';
+  return p;
+}
+function setMode(mode){rangeMode=mode;
+  document.querySelectorAll('#range-tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  for(const m of['number','pos','wrong'])$('pane-'+m).style.display=m===mode?'block':'none';
+  updatePoolInfo();
+}
+document.querySelectorAll('#range-tabs .tab').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+document.querySelectorAll('#stat-tabs .tab').forEach(b=>b.onclick=()=>{statMode=b.dataset.stat;
+  document.querySelectorAll('#stat-tabs .tab').forEach(x=>x.classList.toggle('on',x===b));showProg()});
+for(const id of['from','to'])$(id).addEventListener('input',updatePoolInfo);
+document.querySelectorAll('.poschk').forEach(c=>c.addEventListener('change',updatePoolInfo));
+function start(){const p=updatePoolInfo();if(p.error||!p.words.length){if(!p.error)$('range-err').textContent='対象の単語がありません';return}
+  pool=$('order').value==='seq'?[...p.words].sort((a,b)=>a[0]-b[0]):shuffle([...p.words]);
+  const c=parseInt($('count').value,10);if(c>0)pool=pool.slice(0,c);
+  idx=0;score=0;total=0;$('prev').className='';$('prev').innerHTML='';
+  $('quiz').style.display='block';next();$('quiz').scrollIntoView({behavior:'smooth',block:'start'})}
+function next(){answered=false;const msg=$('msg');msg.className='';msg.innerHTML='';$('prev').style.display='';
+  if(idx>=pool.length){$('word').textContent='終了';$('word').className='';$('qtag').textContent='結果';$('qcount').textContent='';$('qfill').style.width='100%';
+    $('area').innerHTML='<div style="text-align:center"><button class="btn btn-primary" onclick="start()">もう一度</button></div>';upd();return}
+  cur=pool[idx++];const d=$('dir').value;curDir=d==='mix'?(Math.random()<.5?'kj':'jk'):d;
+  const fm=$('fmt').value;curFmt=fm==='mix'?(Math.random()<.5?'choice':'free'):fm;
+  $('qtag').textContent=(curDir==='kj'?'古語→現代語':'現代語→古語')+' ・ '+(curFmt==='choice'?'4択':'記述')+' ・ No.'+cur[0]+' ・ '+cur[3];
+  $('qcount').textContent=idx+' / '+pool.length+'問目';
+  $('qfill').style.width=((idx-1)/pool.length*100)+'%';
+  const w=$('word');w.textContent=curDir==='kj'?cur[1]:cur[2];w.className=curDir==='kj'?'':'jp';upd();
+  if(curFmt==='choice'){
+    const banned=COLLIDE[cur[0]]||new Set();
+    const usable=x=>x[0]!==cur[0]&&!banned.has(x[0]);
+    let others=shuffle(pool.filter(usable)).slice(0,3);
+    if(others.length<3)others=others.concat(shuffle(WORDS.filter(x=>usable(x)&&!others.includes(x))).slice(0,3-others.length));
+    const opts=shuffle([cur,...others]);
+    $('area').innerHTML=opts.map(o=>'<button class="opt" onclick="ansChoice(this,'+o[0]+')">'+(curDir==='kj'?o[2]:o[1])+'</button>').join('');
+  }else{
+    $('area').innerHTML=freeHtml('');
+    bindFree();
+  }}
+function freeHtml(v){return '<div class="free-row"><input id="ans" autocomplete="off" placeholder="答えを入力"><button class="btn btn-primary" onclick="ansFree()">回答</button><button class="btn btn-ghost" onclick="ansFree(true)">わからない</button></div><div class="hint"><kbd>Enter</kbd> 回答（空欄なら「わからない」）　<kbd>Esc</kbd> わからない</div>'}
+function bindFree(v){const inp=$('ans');if(v)inp.value=v;inp.focus();
+  inp.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter')ansFree();if(e.key==='Escape')ansFree(true)}}
+function upd(){$('score').textContent=total?('今回 正解 '+score+' / '+total+'（残り '+(pool.length-idx)+'問）'):''}
+function judge(ok){if(answered)return;answered=true;total++;if(ok)score++;
+  const pr=prog[curFmt];
+  if(ok){pr.ok++;pr.learned[cur[0]]=1;delete pr.missed[cur[0]]}
+  else{pr.ng++;delete pr.learned[cur[0]];pr.missed[cur[0]]=1}
+  pr.history.push([Date.now(),ok?1:0]);if(pr.history.length>200)pr.history=pr.history.slice(-200);
+  saveProg();showProg();upd();
+  $('qfill').style.width=(idx/pool.length*100)+'%';
+  const prevHtml='<span class="label">前回の問題</span><br><span class="verdict">'+(ok?'○ 正解':'× 不正解')+'</span>　<b>'+cur[0]+'. '+cur[1]+'</b> = '+cur[2];
+  const msg=$('msg');msg.className=ok?'ok':'ng';
+  msg.innerHTML=prevHtml+'<br><button class="btn btn-primary" onclick="next()" id="nx">次へ (Enter)</button>';
+  const pv=$('prev');pv.className=ok?'ok':'ng';pv.innerHTML=prevHtml;pv.style.display='none';
+  $('nx').focus()}
+function ansChoice(btn,n){if(answered)return;const ok=n===cur[0];
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);btn.classList.add(ok?'ok':'ng');
+  if(!ok)document.querySelectorAll('.opt').forEach(b=>{if(b.textContent===(curDir==='kj'?cur[2]:cur[1]))b.classList.add('ok')});
+  judge(ok)}
+function norm(s){return s.trim().toLowerCase().replace(/[\s　]/g,'').replace(/[。．.、,]/g,'')}
+function exactOk(v){if(!v)return false;
+  if(curDir==='jk')return norm(v)===norm(cur[1]);
+  const parts=cur[2].split(/[；;、・]/).map(p=>norm(p.replace(/（.*?）/g,'').replace(/\(.*?\)/g,'')));
+  return parts.includes(norm(v))}
+function getKey(){try{return localStorage.getItem('gemini_key')||''}catch(e){return ''}}
+function keyStatus(){$('key-status').textContent=getKey()?'APIキー設定済み：AI採点ON':'APIキー未設定：完全一致判定'}
+function saveKey(){const v=$('apikey').value.trim();if(!v)return;try{localStorage.setItem('gemini_key',v)}catch(e){}$('apikey').value='';keyStatus()}
+function clearKey(){try{localStorage.removeItem('gemini_key')}catch(e){}$('apikey').value='';keyStatus()}
+let gradingGen=0;
+async function aiGrade(answer){
+  const key=getKey();if(!key)return null;const gen=++gradingGen;
+  const prompt='古文単語クイズの採点です。古語「'+cur[1]+'」（品詞: '+cur[3]+'）の正しい意味は「'+cur[2]+'」です。'+(curDir==='kj'?'学習者は現代語の意味を答えました。回答「'+answer+'」が正しいかどうかを、意味と品詞の両方で判定してください。品詞まで含めて判定し、正しい意味が動詞（例:「移住する」）なのに名詞形（例:「移住」）で答えた場合や、その逆、形容詞を名詞で答えた場合など、品詞が違う回答は不正解とします。':'学習者は意味から古語を答えました。回答「'+answer+'」がこの古語として正しいかどうかを判定してください。歴史的仮名遣いと現代仮名遣いの違いだけなら正解とし、別の単語や品詞の違う形は不正解とします。')+'表記ゆれや同品詞の言い換えは正解とします。JSONで {"correct": true/false, "reason": "短い理由"} のみを返してください。';
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}})});
+      if(gen!==gradingGen)return 'cancelled';
+      if(res.status===503||res.status===429||res.status>=500){await new Promise(r=>setTimeout(r,1200*(attempt+1)));continue}
+      if(!res.ok)return null;
+      const data=await res.json();
+      const text=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||'';
+      return !!JSON.parse(text).correct;
+    }catch(e){if(gen!==gradingGen)return 'cancelled';await new Promise(r=>setTimeout(r,1200*(attempt+1)))}
+  }
+  return null;
+}
+async function ansFree(dontKnow){
+  if(answered)return;const v=dontKnow?'':$('ans').value;
+  if(exactOk(v)||!v||!getKey()){judge(exactOk(v));return}
+  const area=$('area');
+  area.innerHTML='<div class="hint">AI採点中…</div><button class="btn btn-ghost" id="stop-grade">■ 採点を止めて入力に戻る (Esc)</button>';
+  const stop=()=>{gradingGen++;document.removeEventListener('keydown',escHandler);area.innerHTML=freeHtml(v);bindFree(v)};
+  const escHandler=e=>{if(e.key==='Escape'&&!e.isComposing)stop()};
+  $('stop-grade').onclick=stop;document.addEventListener('keydown',escHandler);
+  const result=await aiGrade(v);
+  document.removeEventListener('keydown',escHandler);
+  if(result==='cancelled')return;
+  judge(result===true);
+}
+document.onkeydown=e=>{if(answered&&e.key==='Enter'&&!e.isComposing)next()};
+keyStatus();showProg();
+</script>
+</body>
+</html>
