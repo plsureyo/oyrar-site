@@ -13,9 +13,9 @@ button:hover{background:rgba(165,200,255,.2)}
 button.on{background:#a5c8ff;color:#0a1430}
 #msg{min-height:1.6em;font-size:17px;font-weight:700;color:#f5c98a;margin:8px 0}
 #hist{color:#c7d4f2;font-size:14px;min-height:1.5em;margin-bottom:8px;word-break:break-all}
-.hand{display:flex;gap:6px;align-items:center;min-height:54px;padding:6px 8px;background:rgba(255,255,255,.06);border:1px solid rgba(165,200,255,.25);border-radius:10px;margin:6px 0}
+.hand{display:flex;gap:6px;align-items:center;min-height:60px;padding:8px;overflow:visible;background:rgba(255,255,255,.06);border:1px solid rgba(165,200,255,.25);border-radius:10px;margin:6px 0}
 .hand .who{font-size:12px;color:#93a7cf;white-space:nowrap}
-.hand .pc{position:relative;width:38px;height:42px;flex:none;pointer-events:auto;cursor:pointer;font-size:15px;line-height:1.05;padding-top:5px;writing-mode:horizontal-tb;text-align:center;display:block}
+.hand .pc{position:relative;width:38px;height:42px;flex:none;pointer-events:auto;cursor:pointer;font-size:14px;line-height:1.05;padding-top:6px;writing-mode:horizontal-tb;text-align:center;display:block}
 .hand .cnt{position:absolute;right:-7px;bottom:-5px;z-index:1;background:#f5c98a;color:#0a1430;font-size:11px;font-weight:700;border-radius:999px;padding:0 5px}
 #board{width:100%;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);background:linear-gradient(150deg,#d9a960,#c08b3e);border:3px solid #7a551f;border-radius:6px;overflow:hidden;aspect-ratio:1}
 .sq{position:relative;min-width:0;min-height:0;overflow:hidden;border:.5px solid rgba(90,60,20,.55);cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -43,7 +43,7 @@ button.on{background:#a5c8ff;color:#0a1430}
 </style></head><body><main>
 <h1>ランダム詰将棋</h1>
 <p class=sub>実戦型詰将棋。攻方は下側、毎手王手で詰ませよう。</p>
-<div class=depths id=depths></div>
+<div class=depths id=modes><button id=modeN class=on>通常</button><button id=modeTA>タイムアタック（3分）</button></div><div class=depths id=depths></div><div id=taInfo style="display:none;font-weight:700;color:#f5c98a;margin-bottom:8px"></div>
 <div id=msg></div>
 <div id=hist></div>
 <div class=hand id=handG><span class=who>玉方<br>持駒</span></div>
@@ -55,7 +55,7 @@ button.on{background:#a5c8ff;color:#0a1430}
 <button id=undo>1手戻る</button>
 <button id=answer>答えを見る</button>
 </div>
-<div id=rk><b>ランキング（連続正解）</b>　<span id=streak></span><div id=rkForm><input id=rkName maxlength=20 placeholder=ニックネーム> <button id=rkBtn>ランキングに登録</button><div id=rkMsg></div></div><div id=rkList>読み込み中…</div></div>
+<div id=rk><b>ランキング（タイムアタック正解数）</b>　<span id=streak></span><div id=rkForm><input id=rkName maxlength=20 placeholder=ニックネーム> <button id=rkBtn>ランキングに登録</button><div id=rkMsg></div></div><div id=rkList>読み込み中…</div></div>
 <p class=note>問題は、やねうら王公式が2020年に公開した「詰将棋500万問」（やねうら王同士の自己対局から集めた実戦詰将棋局面、<a href="https://yaneuraou.yaneu.com/2020/12/25/christmas-present/" target="_blank" rel="noopener">公式記事</a>で「著作権は主張しませんのでご自由にお使いください」と明記）から抽出し、手数ちょうどで詰むことを詰将棋エンジンで検証したものです。実戦型のため、余詰（別の詰み筋）がある場合があります。玉方は最長抵抗で応じます。</p>
 </main>
 <div id=promo><div class=box><p>成りますか？</p><button id=promoY>成る</button><button id=promoN>成らない</button></div></div>
@@ -251,8 +251,8 @@ function renderHand(el,hi){
     if(hi===1)holder.classList.add('gote');
     if(sel&&sel.from===-1&&sel.drop===t&&hi===0){holder.style.background='linear-gradient(160deg,#9fc2ff,#5b93ff)';holder.style.filter='drop-shadow(0 0 4px #1e6eff)';}
     if(hi===0)holder.onclick=()=>{if(finished||showing)return;sel=(sel&&sel.from===-1&&sel.drop===t)?null:{from:-1,drop:t};render();};
-    el.appendChild(holder);
-    if(c>1){const cnt=document.createElement('span');cnt.className='cnt';cnt.textContent=c;holder.appendChild(cnt);}
+    const wrap2=document.createElement('span');wrap2.style.cssText='position:relative;flex:none';wrap2.appendChild(holder);el.appendChild(wrap2);
+    if(c>1){const cnt=document.createElement('span');cnt.className='cnt';cnt.textContent=c;wrap2.appendChild(cnt);}
   }
 }
 function legalDests(s){
@@ -280,7 +280,7 @@ function tryMove(m){
   if(!isCheckMove(st,m,1)){msg('王手になっていません');render();return;}
   const u=usi(m);
   const opt=node.find(([ou])=>ou===u);
-  if(!opt){rkReset();msg('不正解。その手では詰みません');render();return;}
+  if(!opt){msg('不正解。その手では詰みません');render();if(taMode&&taRunning)setTimeout(()=>{if(taRunning)newProblem();},700);return;}
   snapshots.push({st:clone(st),node,history:[...history],lastTo});
   history.push(moveName(st,m,1));lastTo=m.to;
   st=apply(st,m,1);
@@ -298,13 +298,22 @@ function tryMove(m){
   },450);
 }
 const RK='https://oyrar-ranking.oyrar.workers.dev',esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let rkDone=0,rkScore=0,rkGame='tsume-streak';function rkLoad(){fetch(RK+'/scores?game='+rkGame).then(r=>r.json()).then(d=>rkList.innerHTML=d.scores.slice(0,10).map((s,i)=>`<div><span>${i+1}. ${esc(s.name)}</span><b>${s.score}問</b></div>`).join('')||'まだ登録がありません').catch(()=>rkList.textContent='読み込めませんでした')}function rkShow(s){rkScore=s;rkName.value=localStorage.nickname||'';rkBtn.disabled=false;rkMsg.textContent='';rkForm.style.display='block'}rkBtn.onclick=()=>{let n=rkName.value.trim();if(!n){rkName.focus();return}localStorage.nickname=n;rkBtn.disabled=true;fetch(RK+'/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:rkGame,name:n,score:rkScore})}).then(r=>r.json()).then(d=>{if(d.ok){rkMsg.textContent='登録しました';rkLoad()}else throw 0}).catch(()=>{rkBtn.disabled=false;rkMsg.textContent='登録に失敗しました'})};
-let streak=0,streakBest=+(localStorage.tsumeStreakBest||0),countedProb=null,registeredStreak=0;
-rkForm.style.display='block';rkName.value=localStorage.nickname||'';
-function rkStreakUI(){$('streak').textContent='連続正解 '+streak+'問（自己ベスト '+streakBest+'問）';rkBtn.disabled=!(streak>registeredStreak);rkScore=streak;}
-function rkReset(){streak=0;registeredStreak=0;rkStreakUI();}
-function rkSolved(){if(prob===countedProb)return;countedProb=prob;streak++;if(streak>streakBest){streakBest=streak;localStorage.tsumeStreakBest=streakBest}rkStreakUI();}
-const rkBtnBase=rkBtn.onclick;rkBtn.onclick=()=>{rkBtnBase();registeredStreak=streak;};
-rkStreakUI();rkLoad();
+let taMode=false,taLeft=0,taCount=0,taTimer=null,taRunning=false,countedProb=null;
+rkForm.style.display='none';$('rk').style.display='none';
+function taUI(){$('taInfo').textContent=taRunning?('残り '+Math.floor(taLeft/60)+':'+String(taLeft%60).padStart(2,'0')+'　正解 '+taCount+'問'):('正解 '+taCount+'問');}
+function rkReset(){}
+function rkSolved(){if(prob===countedProb)return;countedProb=prob;if(taMode&&taRunning){taCount++;taUI();setTimeout(()=>{if(taRunning)newProblem();},600);}}
+function taStop(){taRunning=false;clearInterval(taTimer);}
+function taStart(){taMode=true;taCount=0;taLeft=180;taRunning=true;countedProb=null;
+  $('modeN').classList.remove('on');$('modeTA').classList.add('on');$('taInfo').style.display='block';
+  $('rk').style.display='block';rkForm.style.display='none';rkGame='tsume-ta-'+depth;rkLoad();
+  $('answer').style.display='none';$('undo').style.display='none';$('retry').style.display='none';$('next').textContent='スキップ';
+  taUI();newProblem();clearInterval(taTimer);
+  taTimer=setInterval(()=>{taLeft--;taUI();if(taLeft<=0){taStop();finished=true;msg('終了！正解 '+taCount+'問');rkScore=taCount;rkName.value=localStorage.nickname||'';rkBtn.disabled=taCount===0;rkMsg.textContent='';rkForm.style.display='block';render();}},1000);}
+function taEnd(){taMode=false;taStop();$('modeTA').classList.remove('on');$('modeN').classList.add('on');
+  $('taInfo').style.display='none';$('rk').style.display='none';
+  $('answer').style.display='';$('undo').style.display='';$('retry').style.display='';$('next').textContent='次の問題';newProblem();}
+$('modeTA').onclick=taStart;$('modeN').onclick=()=>{if(taMode)taEnd();};
 $('next').onclick=newProblem;
 $('retry').onclick=()=>{
   st=parseSFEN(prob.s);node=prob.t;sel=null;history=[];snapshots=[];finished=false;showing=false;lastTo=-1;
