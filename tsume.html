@@ -1,0 +1,47 @@
+<!doctype html><html lang=ja><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>ランダム詰将棋</title>
+<style>
+*{box-sizing:border-box;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+body{margin:0;min-height:100vh;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;background:repeating-linear-gradient(115deg,rgba(165,200,255,.045) 0 1px,transparent 1px 72px),linear-gradient(165deg,#050914 0%,#0a1430 45%,#101d42 75%,#0a1026 100%)}
+main{width:min(640px,100%);text-align:center}
+h1{font-size:clamp(28px,6vw,42px);margin:0 0 10px;letter-spacing:.12em;background:linear-gradient(90deg,#e8eefc,#a5c8ff 55%,#f5c98a);-webkit-background-clip:text;background-clip:text;color:transparent}
+p{color:#c7d4f2;line-height:1.8;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:28px 0}
+@media(max-width:520px){.grid{grid-template-columns:repeat(2,1fr)}}
+button{appearance:none;border:1px solid rgba(165,200,255,.35);background:rgba(255,255,255,.08);color:#e8eefc;font:inherit;font-size:20px;font-weight:700;padding:20px 8px;border-radius:16px;cursor:pointer;transition:transform .15s,background .15s}
+button:hover{transform:translateY(-3px);background:rgba(165,200,255,.2)}
+button small{display:block;font-size:12px;font-weight:400;color:#a5c8ff;margin-top:6px}
+.note{font-size:13px;color:#93a7cf}
+a{color:#a5c8ff}
+</style></head><body><main>
+<h1>ランダム詰将棋</h1>
+<p>手数を選ぶと、詰将棋メーカーのその手数の問題一覧から<br>ランダムなページを開きます。気になった1問を選んで解いてみよう。</p>
+<div class=grid id=grid></div>
+<p class=note>問題はすべて <a href="https://tsumeshogi.com/" target="_blank" rel="noopener">詰将棋メーカー（tsumeshogi.com）</a> の投稿作品です。各問題の作者名は一覧・問題ページに表示されます。<br>このページは問題データを保持せず、一覧へのリンクだけを提示します。</p>
+<p><a href="index.html">← トップへ戻る</a></p>
+</main>
+<script>
+// 詰将棋メーカー一覧（ノーマルルール・短手数順）の手数ごとのページ範囲。
+// 2026-12-21時点で各範囲の両端ページがその手数のみであることを確認済み。
+// 新規投稿で境界は少しずつずれるため、範囲は内側に取ってある。
+const RANGES=[
+ ["1手詰",1,5],
+ ["3手詰",20,50],
+ ["5手詰",75,150],
+ ["7手詰",200,275],
+ ["9手詰",320,390],
+ ["11手以上",425,762],
+];
+const grid=document.getElementById('grid');
+for(const [label,lo,hi] of RANGES){
+  const b=document.createElement('button');
+  b.type='button';
+  b.innerHTML=label+'<small>ランダムに開く</small>';
+  b.onclick=()=>{
+    const page=lo+Math.floor(Math.random()*(hi-lo+1));
+    window.open('https://tsumeshogi.com/problems?rule=normal&order=short&page='+page,'_blank','noopener');
+  };
+  grid.appendChild(b);
+}
+</script></body></html>
