@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>英文和訳トレーニング100</title>
+<style>
+:root{--bg:#0f172a;--bg2:#1e293b;--card:#fff;--ink:#1e293b;--sub:#64748b;--accent:#2563eb;--accent2:#1d4ed8;--amber:#d97706;--ok:#16a34a;--line:#e2e8f0;--radius:16px}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:radial-gradient(900px 500px at 15% -10%,rgba(37,99,235,.45),transparent 60%),radial-gradient(700px 450px at 110% 10%,rgba(217,119,6,.35),transparent 55%),linear-gradient(160deg,var(--bg),var(--bg2));padding:2em 1em 3em}
+header{text-align:center;color:#fff;margin-bottom:1.3em}
+header .badge{display:inline-block;font-size:.78em;letter-spacing:.18em;font-weight:700;color:#fbbf24;border:1px solid rgba(251,191,36,.55);border-radius:999px;padding:.25em 1em;margin-bottom:.7em}
+header h1{margin:0;font-size:2.1em;font-weight:800}header h1 .num{color:#60a5fa}
+header p{margin:.45em 0 0;color:#cbd5e1;font-size:.92em}
+.layout{max-width:680px;margin:0 auto}
+@media(min-width:1100px){.layout{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:1.1em;align-items:start}.side{position:sticky;top:1em}}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:0 18px 45px rgba(2,6,23,.45);padding:1.4em 1.5em;margin-bottom:1.1em}
+.controls{display:flex;flex-wrap:wrap;gap:.9em 1.2em;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:.3em}
+.field label{font-size:.78em;font-weight:700;color:var(--sub);letter-spacing:.06em}
+.field .row{display:flex;align-items:center;gap:.35em;flex-wrap:wrap}
+input[type=number],input[type=text],input[type=password],select,textarea{font:inherit;font-size:.95em;padding:.5em .6em;border:1.5px solid var(--line);border-radius:10px;background:#f8fafc;color:var(--ink);outline:none}
+input[type=number]{width:5.2em}input[type=password]{width:13em}
+textarea{width:100%;min-height:6.5em;resize:vertical;line-height:1.7}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.18);background:#fff}
+.chk{display:inline-flex;align-items:center;gap:.3em;border:1.5px solid var(--line);border-radius:999px;padding:.4em .85em;cursor:pointer;font-weight:600;background:#f8fafc}
+.chk input{accent-color:var(--accent)}
+.btn{font:inherit;font-weight:700;cursor:pointer;border:none;border-radius:12px;padding:.65em 1.5em}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 18px rgba(37,99,235,.35)}
+.btn-ghost{background:#f1f5f9;color:var(--sub);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.hint{font-size:.8em;color:var(--sub);margin-top:.55em;line-height:1.6}
+.poolinfo{font-size:.88em;color:var(--sub);margin-top:.7em}.poolinfo b{color:var(--ink)}
+.qmeta{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:.85em;margin-bottom:.4em;gap:1em}
+.qmeta .tag{font-weight:700;color:var(--accent);background:#eff6ff;border-radius:999px;padding:.15em .8em}
+.qbar{height:7px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-bottom:1em}
+.qbar div{height:100%;background:linear-gradient(90deg,var(--accent),#60a5fa);transition:width .3s}
+.en{font-size:1.18em;line-height:1.75;font-family:Georgia,"Times New Roman",serif;margin:.4em 0 1em}
+.result{margin-top:1em;border-top:1px solid var(--line);padding-top:1em;display:none}
+.score{font-size:2em;font-weight:800}
+.score small{font-size:.45em;color:var(--sub)}
+.comment{line-height:1.8;margin:.5em 0;white-space:pre-wrap}
+.model{background:#f8fafc;border:1.5px solid var(--line);border-radius:12px;padding:.9em 1.1em;line-height:1.8}
+.model b{color:var(--accent)}
+.point{color:var(--sub);font-size:.88em;margin-top:.5em}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.6em;text-align:center}
+.stats div{background:#f8fafc;border:1.5px solid var(--line);border-radius:12px;padding:.7em .3em}
+.stats b{font-size:1.35em;display:block}
+.stats span{font-size:.75em;color:var(--sub);font-weight:700}
+h3{margin:.2em 0 .8em;font-size:1em}
+footer{text-align:center;color:#94a3b8;font-size:.82em;line-height:1.7;margin-top:1em}
+a{color:#93c5fd}
+</style></head><body>
+<header><span class="badge">ENGLISH → JAPANESE</span>
+<h1>英文和訳トレーニング<span class="num">100</span></h1>
+<p>入試寄りの構文を一文ずつ和訳。AI採点は模範訳と照らし合わせて10点満点。</p></header>
+<div class="layout"><div>
+<div class="card">
+<div class="controls">
+<div class="field"><label>カテゴリ</label><select id="cat"></select></div>
+<div class="field"><label>番号の範囲</label><div class="row"><input type="number" id="from" min="1" max="100" value="1">〜<input type="number" id="to" min="1" max="100" value="100"></div></div>
+<label class="chk"><input type="checkbox" id="shuffle" checked>シャッフル（重複なし）</label>
+<button class="btn btn-primary" id="start">開始</button>
+</div>
+<div class="poolinfo" id="poolinfo"></div>
+<div class="hint">問題はすべてオリジナルです。カテゴリ構成は一般的な英文解釈の分類を参考にしています。</div>
+</div>
+<div class="card" id="quiz" style="display:none">
+<div class="qmeta"><span class="tag" id="qtag"></span><span id="qpos"></span></div>
+<div class="qbar"><div id="qbar" style="width:0%"></div></div>
+<p class="en" id="en"></p>
+<textarea id="ans" placeholder="ここに和訳を入力"></textarea>
+<div style="display:flex;gap:.6em;margin-top:.8em;flex-wrap:wrap">
+<button class="btn btn-primary" id="grade">採点</button>
+<button class="btn btn-ghost" id="showmodel">模範訳を見る</button>
+<button class="btn btn-ghost" id="next" style="display:none">次の問題</button>
+</div>
+<div class="result" id="result"></div>
+</div>
+</div>
+<div class="side">
+<div class="card"><h3>成績</h3>
+<div class="stats">
+<div><b id="st-count">0</b><span>採点した問題</span></div>
+<div><b id="st-avg">-</b><span>平均点 /10</span></div>
+<div><b id="st-best">-</b><span>最高点</span></div>
+</div>
+<div class="hint" id="st-cat"></div>
+<button class="btn btn-ghost" id="reset-stats" style="margin-top:.7em">成績をリセット</button>
+</div>
+<div class="card"><h3>Gemini APIキー</h3>
+<div class="field"><div class="row"><input type="password" id="apikey" placeholder="APIキーを貼り付け">
+<button class="btn btn-ghost" id="savekey">保存</button>
+<button class="btn btn-ghost" id="clearkey">削除</button></div></div>
+<div class="hint" id="key-status"></div>
+<div class="hint">キーはこのブラウザ内にのみ保存され、採点時にGoogleへ直接送信されます。ターゲット1900・古文単語384と共通です。未設定の場合は模範訳の表示のみで自己確認できます。</div>
+</div>
+</div></div>
+<footer>問題・模範訳はすべてオリジナルです。<br><a href="index.html">トップへ戻る</a></footer>
+<script>
+const Q=[{"c": "構文把握", "en": "What surprised the researchers was not that the birds returned, but that they returned to the very same branch every spring.", "ja": "研究者たちを驚かせたのは、鳥が戻ってきたことではなく、毎春まったく同じ枝に戻ってきたことだった。", "p": "what節主語とnot A but B"}, {"c": "構文把握", "en": "The fact that a language has no word for a color does not mean that its speakers cannot see it.", "ja": "ある言語にその色を表す単語がないという事実は、話者がその色を見分けられないことを意味しない。", "p": "同格thatと主語の把握"}, {"c": "構文把握", "en": "It is often said that the best time to plant a tree was twenty years ago, and the second best time is today.", "ja": "木を植えるのに最もよい時期は20年前で、次によい時期は今日だ、とよく言われる。", "p": "形式主語it"}, {"c": "構文把握", "en": "That the committee reached a decision so quickly suggests that the outcome had been settled long before the meeting.", "ja": "委員会がこれほど早く結論に達したことは、結果が会議のはるか前から決まっていたことを示している。", "p": "that節主語"}, {"c": "構文把握", "en": "How a small island nation came to dominate the trade of an entire ocean remains a puzzle to historians.", "ja": "小さな島国がどうして大洋全体の貿易を支配するようになったのかは、歴史家にとって今なお謎である。", "p": "how節主語"}, {"c": "構文把握", "en": "The more carefully we examine the evidence, the less certain the traditional explanation appears.", "ja": "証拠を注意深く調べれば調べるほど、従来の説明は確かでないように見えてくる。", "p": "the比較級,the比較級"}, {"c": "構文把握", "en": "Whether the new policy will reduce accidents depends largely on how strictly it is enforced.", "ja": "新しい政策が事故を減らすかどうかは、それがどれほど厳格に施行されるかに大きく依存する。", "p": "whether節主語"}, {"c": "構文把握", "en": "All that the old lighthouse keeper asked for in return was a letter from his daughter once a month.", "ja": "老いた灯台守が見返りに求めたのは、月に一度、娘からの手紙だけだった。", "p": "all that"}, {"c": "構文把握", "en": "The reason why the experiment failed is that the temperature was not kept constant throughout.", "ja": "実験が失敗した理由は、温度が終始一定に保たれなかったことである。", "p": "reason whyとthat節"}, {"c": "構文把握", "en": "It was not until the river froze that the villagers realized how much they depended on it.", "ja": "川が凍って初めて、村人たちは自分たちがどれほど川に頼っていたかに気づいた。", "p": "not untilの強調構文"}, {"c": "名詞構文・無生物主語", "en": "The invention of the printing press made the spread of ideas far faster than anyone had expected.", "ja": "印刷機の発明により、思想の広がりは誰の予想よりもはるかに速くなった。", "p": "無生物主語made"}, {"c": "名詞構文・無生物主語", "en": "A slight change in the angle of the roof can prevent snow from sliding off in dangerous sheets.", "ja": "屋根の角度をわずかに変えることで、雪が危険な塊となって滑り落ちるのを防ぐことができる。", "p": "無生物主語can prevent"}, {"c": "名詞構文・無生物主語", "en": "His silence during the discussion suggested a disagreement that he was unwilling to express.", "ja": "議論の間彼が黙っていたことは、口に出したくない反対意見があることをうかがわせた。", "p": "名詞主語suggested"}, {"c": "名詞構文・無生物主語", "en": "The discovery of antibiotics transformed medicine and saved millions of lives.", "ja": "抗生物質の発見は医療を一変させ、何百万もの命を救った。", "p": "名詞構文"}, {"c": "名詞構文・無生物主語", "en": "Heavy rain in the mountains caused the river to rise rapidly overnight.", "ja": "山地での大雨のため、川は一夜のうちに急速に増水した。", "p": "cause O to do"}, {"c": "名詞構文・無生物主語", "en": "A growing awareness of the problem has led many cities to redesign their streets.", "ja": "問題への認識が高まったことで、多くの都市が街路を設計し直すようになった。", "p": "lead O to do"}, {"c": "名詞構文・無生物主語", "en": "The absence of a clear leader left the team unable to decide what to do next.", "ja": "明確なリーダーがいなかったため、チームは次に何をすべきか決められなかった。", "p": "leave O unable"}, {"c": "名詞構文・無生物主語", "en": "Her careful observation of the bees enabled her to predict when the hive would divide.", "ja": "ミツバチを注意深く観察していたおかげで、彼女は巣がいつ分かれるかを予測できた。", "p": "enable O to do"}, {"c": "名詞構文・無生物主語", "en": "The high cost of housing in the capital forces many young workers to live far from their jobs.", "ja": "首都の住宅費の高さのため、多くの若い労働者は職場から遠く離れて住まざるを得ない。", "p": "force O to do"}, {"c": "名詞構文・無生物主語", "en": "A single photograph taken from space changed the way people thought about the Earth.", "ja": "宇宙から撮影された一枚の写真が、人々の地球に対する考え方を変えた。", "p": "無生物主語"}, {"c": "省略・共通関係", "en": "The museum attracts more visitors in summer than in winter, though the difference is smaller than it used to be.", "ja": "その博物館は冬より夏に多くの来館者を集めるが、その差は以前ほど大きくはない。", "p": "比較の省略"}, {"c": "省略・共通関係", "en": "She speaks French better than I do, but she writes it less accurately than her brother.", "ja": "彼女は私よりフランス語を上手に話すが、書く正確さでは兄に劣る。", "p": "doの代用と比較"}, {"c": "省略・共通関係", "en": "If properly stored, the seeds can remain alive for more than a hundred years.", "ja": "適切に保存すれば、その種子は100年以上生き続けることができる。", "p": "分詞構文の省略"}, {"c": "省略・共通関係", "en": "The report was written for specialists rather than for the general public.", "ja": "その報告書は一般大衆向けというより、専門家向けに書かれた。", "p": "rather than"}, {"c": "省略・共通関係", "en": "He was praised not so much for his talent as for his persistence.", "ja": "彼は才能というより、粘り強さゆえに称賛された。", "p": "not so much A as B"}, {"c": "省略・共通関係", "en": "As is often the case with new technology, the first models were expensive and unreliable.", "ja": "新しい技術によくあることだが、初期のモデルは高価で信頼性に欠けていた。", "p": "as is often the case"}, {"c": "省略・共通関係", "en": "The task proved more difficult than expected, and it took twice as long as planned.", "ja": "その作業は予想より難しく、計画の2倍の時間がかかった。", "p": "than expectedの省略"}, {"c": "省略・共通関係", "en": "Once completed, the bridge will cut the journey from two hours to twenty minutes.", "ja": "完成すれば、その橋により所要時間は2時間から20分に短縮される。", "p": "once+過去分詞"}, {"c": "省略・共通関係", "en": "She is as capable a leader as any the company has ever had.", "ja": "彼女はその会社がこれまでに持ったどのリーダーにも劣らない有能なリーダーである。", "p": "as+形容詞+a+名詞+as"}, {"c": "省略・共通関係", "en": "Whether right or wrong, the decision had to be made before the deadline.", "ja": "正しいか間違っているかはともかく、決定は期限までになされなければならなかった。", "p": "whetherの省略"}, {"c": "倒置・強調", "en": "Never before had the town experienced such a severe drought.", "ja": "その町はこれほど深刻な干ばつをかつて経験したことがなかった。", "p": "否定語による倒置"}, {"c": "倒置・強調", "en": "Only after the storm passed did the fishermen return to the harbor.", "ja": "嵐が過ぎ去って初めて、漁師たちは港に戻った。", "p": "only afterの倒置"}, {"c": "倒置・強調", "en": "So rapid was the growth of the city that its water supply could not keep up.", "ja": "その都市の成長はあまりに急速で、水の供給が追いつかなかった。", "p": "so+形容詞の倒置"}, {"c": "倒置・強調", "en": "Little did the students know that the quiet professor had once been a famous explorer.", "ja": "その物静かな教授がかつて有名な探検家だったことを、学生たちはほとんど知らなかった。", "p": "littleの倒置"}, {"c": "倒置・強調", "en": "It was the map, not the compass, that saved the climbers from losing their way.", "ja": "登山者たちが道に迷わずに済んだのは、コンパスではなく地図のおかげだった。", "p": "強調構文"}, {"c": "倒置・強調", "en": "Down the narrow street came a procession of children carrying paper lanterns.", "ja": "狭い通りを、紙提灯を持った子どもたちの行列がやって来た。", "p": "方向副詞の倒置"}, {"c": "倒置・強調", "en": "Hardly had the train left the station when the passengers realized they had left their luggage behind.", "ja": "列車が駅を出るやいなや、乗客たちは荷物を置き忘れたことに気づいた。", "p": "hardly...when"}, {"c": "倒置・強調", "en": "What the village needs most is not a new road but a doctor who will stay.", "ja": "その村に最も必要なのは新しい道路ではなく、定住してくれる医師である。", "p": "what節の強調"}, {"c": "倒置・強調", "en": "Not only did the vaccine prove effective, but it was also cheap enough to distribute widely.", "ja": "そのワクチンは効果があることが分かっただけでなく、広く配布できるほど安価でもあった。", "p": "not onlyの倒置"}, {"c": "倒置・強調", "en": "Rarely does a single discovery change the course of a whole field of science.", "ja": "一つの発見が科学の一分野全体の進路を変えることはめったにない。", "p": "rarelyの倒置"}, {"c": "比較", "en": "The new bridge is three times as long as the one it replaced.", "ja": "新しい橋は、置き換えられた旧橋の3倍の長さである。", "p": "倍数表現"}, {"c": "比較", "en": "No other metal conducts electricity as efficiently as copper at room temperature.", "ja": "室温で銅ほど効率よく電気を通す金属はほかにない。", "p": "no other...as"}, {"c": "比較", "en": "The population of the region is larger than that of the neighboring province.", "ja": "その地域の人口は、隣の州の人口より多い。", "p": "that of"}, {"c": "比較", "en": "This year's harvest was no less abundant than last year's, despite the dry summer.", "ja": "乾燥した夏にもかかわらず、今年の収穫は昨年劣らず豊かだった。", "p": "no less...than"}, {"c": "比較", "en": "A whale is no more a fish than a bat is a bird.", "ja": "クジラが魚でないのは、コウモリが鳥でないのと同じである。", "p": "no more A than B"}, {"c": "比較", "en": "The second edition contains far more detailed maps than the first.", "ja": "第2版には初版よりはるかに詳しい地図が収められている。", "p": "farによる強調"}, {"c": "比較", "en": "She is the more careful of the two sisters when it comes to money.", "ja": "お金に関しては、姉妹のうち彼女の方が慎重である。", "p": "the+比較級+of the two"}, {"c": "比較", "en": "Nothing is more important to a sailor than knowing how to read the weather.", "ja": "船乗りにとって、天候の読み方を知ることほど重要なことはない。", "p": "nothing is more...than"}, {"c": "比較", "en": "The cost of repairing the old building would be almost as great as that of constructing a new one.", "ja": "その古い建物を修理する費用は、新しい建物を建てる費用とほぼ同じくらいかかるだろう。", "p": "as...asとthat of"}, {"c": "比較", "en": "Few inventions have had a greater influence on daily life than the electric light.", "ja": "電灯ほど日常生活に大きな影響を与えた発明はほとんどない。", "p": "few...比較級"}, {"c": "関係詞・挿入", "en": "The scientist, whose work on soil bacteria had been ignored for decades, finally received the recognition she deserved.", "ja": "土壌細菌に関する研究が何十年も無視されてきたその科学者は、ついにふさわしい評価を受けた。", "p": "whoseの非制限用法"}, {"c": "関係詞・挿入", "en": "The river, which once supplied water to the whole valley, now runs dry every summer.", "ja": "かつて谷全体に水を供給していたその川は、今では毎夏干上がってしまう。", "p": "whichの非制限用法"}, {"c": "関係詞・挿入", "en": "This is the house where the poet was born and where he wrote his first poems.", "ja": "ここはその詩人が生まれ、最初の詩を書いた家である。", "p": "関係副詞where"}, {"c": "関係詞・挿入", "en": "The reason for which the meeting was postponed was never explained to the staff.", "ja": "会議が延期された理由は、職員に決して説明されなかった。", "p": "前置詞+which"}, {"c": "関係詞・挿入", "en": "He lent me a book, the cover of which was torn but whose pages were full of notes.", "ja": "彼は私に本を貸してくれた。その表紙は破れていたが、ページは書き込みでいっぱいだった。", "p": "of which"}, {"c": "関係詞・挿入", "en": "The village lies in a valley surrounded by mountains, the tallest of which is covered with snow all year.", "ja": "その村は山々に囲まれた谷にあり、その中で最も高い山は一年中雪に覆われている。", "p": "the tallest of which"}, {"c": "関係詞・挿入", "en": "What he said at the meeting, though it sounded harsh, was essentially correct.", "ja": "彼が会議で言ったことは、厳しく聞こえたものの、本質的には正しかった。", "p": "挿入のthough節"}, {"c": "関係詞・挿入", "en": "The committee chose a design that, while more expensive, would last twice as long.", "ja": "委員会は、より高価ではあるが2倍長持ちする設計を選んだ。", "p": "挿入while"}, {"c": "関係詞・挿入", "en": "There are moments when silence says more than any words could.", "ja": "沈黙がどんな言葉よりも多くを語る瞬間がある。", "p": "関係副詞when"}, {"c": "関係詞・挿入", "en": "The students, most of whom had never traveled abroad, were excited about the exchange program.", "ja": "学生たちは、その大半が海外旅行の経験がなかったが、交換プログラムに興奮していた。", "p": "most of whom"}, {"c": "仮定法・助動詞", "en": "If the earth were a little closer to the sun, the oceans might boil away.", "ja": "地球がもう少し太陽に近ければ、海は沸騰してなくなってしまうかもしれない。", "p": "仮定法過去"}, {"c": "仮定法・助動詞", "en": "Had the warning come earlier, many of the houses could have been saved.", "ja": "警告がもっと早く来ていれば、多くの家が救えただろう。", "p": "ifの省略と倒置"}, {"c": "仮定法・助動詞", "en": "She talks about the city as if she had lived there all her life.", "ja": "彼女はまるで一生その都市に住んでいたかのように、その都市について語る。", "p": "as if+仮定法過去完了"}, {"c": "仮定法・助動詞", "en": "It is high time we took the problem of plastic waste more seriously.", "ja": "プラスチックごみの問題をもう少し真剣に受け止めるべき時期である。", "p": "it is high time"}, {"c": "仮定法・助動詞", "en": "You need not have brought an umbrella; the rain stopped before noon.", "ja": "傘を持ってくる必要はなかったのに。雨は正午前に止んだのだから。", "p": "need not have done"}, {"c": "仮定法・助動詞", "en": "He must have been very tired, for he fell asleep as soon as he sat down.", "ja": "彼はとても疲れていたに違いない。座るやいなや眠ってしまったのだから。", "p": "must have done"}, {"c": "仮定法・助動詞", "en": "Were it not for the river, the town would have no source of drinking water.", "ja": "川がなければ、その町には飲料水の供給源がないだろう。", "p": "were it not for"}, {"c": "仮定法・助動詞", "en": "I would rather you stayed here until the doctor arrives.", "ja": "医者が到着するまで、ここにいてほしい。", "p": "would rather+仮定法"}, {"c": "仮定法・助動詞", "en": "The letter should have arrived by now, but there is still no sign of it.", "ja": "手紙は今頃届いているはずだが、まだその気配がない。", "p": "should have done"}, {"c": "仮定法・助動詞", "en": "But for his quick decision, the fire would have spread to the neighboring houses.", "ja": "彼の素早い判断がなければ、火は隣の家々に燃え広がっていただろう。", "p": "but for"}, {"c": "否定", "en": "Not all the species that live in the forest have been identified yet.", "ja": "森に生息するすべての種がすでに同定されているわけではない。", "p": "部分否定not all"}, {"c": "否定", "en": "The result was by no means a failure, even though it fell short of the original goal.", "ja": "結果は当初の目標には届かなかったものの、決して失敗ではなかった。", "p": "by no means"}, {"c": "否定", "en": "He is not so much a scientist as a storyteller who uses science as his material.", "ja": "彼は科学者というより、科学を題材にする語り手である。", "p": "not so much A as B"}, {"c": "否定", "en": "Scarcely a day passes without some new discovery being reported in the field.", "ja": "その分野で何らかの新しい発見が報告されない日はほとんどない。", "p": "scarcely...without"}, {"c": "否定", "en": "The theory does not necessarily explain every case, but it accounts for most of them.", "ja": "その理論は必ずしもすべての事例を説明するわけではないが、大半を説明する。", "p": "not necessarily"}, {"c": "否定", "en": "No sooner had she finished speaking than the audience burst into applause.", "ja": "彼女が話し終えるやいなや、聴衆は拍手喝采した。", "p": "no sooner...than"}, {"c": "否定", "en": "It is not that he lacks ability, but that he lacks confidence in himself.", "ja": "彼に能力がないのではなく、自分への自信が欠けているのだ。", "p": "it is not that...but that"}, {"c": "否定", "en": "The medicine is not without side effects, so it should be used with care.", "ja": "その薬に副作用がないわけではないので、注意して使うべきである。", "p": "not without"}, {"c": "否定", "en": "Few people at the time realized how important the discovery would become.", "ja": "その発見がどれほど重要になるかを、当時理解していた人はほとんどいなかった。", "p": "fewの否定"}, {"c": "否定", "en": "He never reads a newspaper without checking the weather forecast first.", "ja": "彼は天気予報をまず確認せずに新聞を読むことは決してない。", "p": "never...without"}, {"c": "不定詞・分詞", "en": "To understand the poem fully, one must know something about the age in which it was written.", "ja": "その詩を十分に理解するには、それが書かれた時代についてある程度知らなければならない。", "p": "目的の不定詞"}, {"c": "不定詞・分詞", "en": "The instructions were too complicated for the beginners to follow without help.", "ja": "その指示は複雑すぎて、初心者が助けなしに従うことはできなかった。", "p": "too...to"}, {"c": "不定詞・分詞", "en": "Walking along the shore, she noticed a pattern in the shells left by the tide.", "ja": "海岸を歩きながら、彼女は潮が残した貝殻のパターンに気づいた。", "p": "分詞構文"}, {"c": "不定詞・分詞", "en": "The bridge, built more than a century ago, still carries thousands of cars every day.", "ja": "1世紀以上前に建てられたその橋は、今も毎日何千台もの車を通している。", "p": "過去分詞の後置修飾"}, {"c": "不定詞・分詞", "en": "She was the first woman to cross the desert alone on foot.", "ja": "彼女は徒歩で単独で砂漠を横断した最初の女性だった。", "p": "the first to do"}, {"c": "不定詞・分詞", "en": "Judging from the clouds gathering in the west, rain is likely before evening.", "ja": "西に集まる雲から判断すると、夕方前に雨が降りそうである。", "p": "独立分詞構文judging from"}, {"c": "不定詞・分詞", "en": "The problem is difficult to solve because the data are incomplete.", "ja": "データが不完全なため、その問題は解くのが難しい。", "p": "tough構文"}, {"c": "不定詞・分詞", "en": "He kept the window open so as to hear the sound of the waves at night.", "ja": "彼は夜に波の音が聞こえるよう、窓を開けたままにしていた。", "p": "so as to"}, {"c": "不定詞・分詞", "en": "With the harvest finished, the farmers could finally rest for a few days.", "ja": "収穫が終わり、農家たちはようやく数日休むことができた。", "p": "with+名詞+過去分詞"}, {"c": "不定詞・分詞", "en": "The children were eager to see the animals that they had only read about in books.", "ja": "子どもたちは、本で読んだことしかなかった動物たちをぜひ見たいと熱望していた。", "p": "be eager to do"}, {"c": "長文構造把握", "en": "Although the island is small, it supports an astonishing variety of plants, many of which are found nowhere else on Earth. This diversity is the result of millions of years of isolation.", "ja": "その島は小さいが、驚くほど多様な植物を育んでおり、その多くは地球上のほかのどこにも見られない。この多様性は、何百万年もの孤立の結果である。", "p": "譲歩節と非制限用法"}, {"c": "長文構造把握", "en": "The printing press did not merely make books cheaper; it changed who could read them, and therefore who could take part in public debate.", "ja": "印刷機は単に本を安くしただけではなく、誰が本を読めるかを変え、したがって誰が公共の議論に参加できるかを変えた。", "p": "not merely...; it changed who"}, {"c": "長文構造把握", "en": "When a forest is cut down, the soil that the trees once held in place is washed away by rain, leaving the land unable to support new growth.", "ja": "森が伐採されると、木々がかつて固定していた土壌が雨に流され、土地は新しい植物の生育を支えられなくなる。", "p": "分詞構文leaving"}, {"c": "長文構造把握", "en": "It is a mistake to suppose that science advances by replacing false theories with true ones; more often, an old theory is shown to be a special case of a broader one.", "ja": "科学が誤った理論を真の理論に置き換えることで進歩すると考えるのは誤りである。多くの場合、古い理論はより広い理論の特殊な場合であることが示される。", "p": "形式主語とセミコロン"}, {"c": "長文構造把握", "en": "The city that the travelers described a century ago, with its narrow streets and crowded markets, has almost entirely disappeared.", "ja": "1世紀前に旅行者たちが描写した、狭い通りと混雑した市場のあるその都市は、ほぼ完全に姿を消してしまった。", "p": "関係詞と挿入"}, {"c": "長文構造把握", "en": "Because the evidence was collected by different teams using different methods, it is difficult to compare the results directly.", "ja": "証拠が異なる方法を用いる異なるチームによって集められたため、結果を直接比較することは難しい。", "p": "理由節と形式主語"}, {"c": "長文構造把握", "en": "What makes the desert beautiful, as a famous writer once said, is that somewhere it hides a well.", "ja": "有名な作家がかつて言ったように、砂漠を美しくしているのは、どこかに井戸を隠していることである。", "p": "what節と挿入"}, {"c": "長文構造把握", "en": "The more a language is spoken by people who learn it as adults, the simpler its grammar tends to become.", "ja": "大人が学習して話す人が多い言語ほど、その文法は単純になる傾向がある。", "p": "the比較級,the比較級"}, {"c": "長文構造把握", "en": "Unless we understand how the climate system responds to small changes, we cannot predict the effects of large ones.", "ja": "気候システムが小さな変化にどう反応するかを理解しなければ、大きな変化の影響を予測することはできない。", "p": "unless節"}, {"c": "長文構造把握", "en": "The experiment, which was repeated under slightly different conditions, produced results that were consistent with the original findings.", "ja": "やや異なる条件で繰り返されたその実験は、最初の発見と一致する結果を生み出した。", "p": "関係詞2つ"}];
+const $=id=>document.getElementById(id);
+const cats=['すべて',...new Set(Q.map(q=>q.c))];
+$('cat').innerHTML=cats.map(c=>'<option>'+c+'</option>').join('');
+function pool(){const c=$('cat').value;let f=Math.max(1,+$('from').value||1),t=Math.min(100,+$('to').value||100);if(f>t)[f,t]=[t,f];
+ return Q.map((q,i)=>({...q,n:i+1})).filter(q=>q.n>=f&&q.n<=t&&(c==='すべて'||q.c===c));}
+function poolInfo(){$('poolinfo').innerHTML='対象は <b>'+pool().length+'問</b>';}
+['cat','from','to'].forEach(id=>$(id).addEventListener('change',poolInfo));poolInfo();
+let queue=[],pos=0,cur=null,graded=false;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+$('start').onclick=()=>{queue=pool();if($('shuffle').checked)shuffle(queue);pos=0;
+ if(!queue.length){alert('対象の問題がありません');return}
+ $('quiz').style.display='block';show();$('quiz').scrollIntoView({behavior:'smooth'});};
+function show(){cur=queue[pos];graded=false;
+ $('qtag').textContent=cur.c+' / No.'+cur.n;
+ $('qpos').textContent=(pos+1)+' / '+queue.length+'問';
+ $('qbar').style.width=(pos/queue.length*100)+'%';
+ $('en').textContent=cur.en;$('ans').value='';$('ans').disabled=false;
+ $('result').style.display='none';$('result').innerHTML='';
+ $('grade').disabled=false;$('next').style.display='none';$('ans').focus();}
+$('next').onclick=()=>{pos++;if(pos>=queue.length){$('en').textContent='おつかれさま。全問終了です。';$('qtag').textContent='完了';$('qpos').textContent=queue.length+' / '+queue.length+'問';$('qbar').style.width='100%';$('ans').style.display='none';$('grade').style.display='none';$('showmodel').style.display='none';$('next').style.display='none';$('result').style.display='none';return}show();};
+function modelHtml(){return '<div class="model"><b>模範訳</b><br>'+cur.ja+'<div class="point">ポイント: '+cur.p+'</div></div>'}
+$('showmodel').onclick=()=>{const r=$('result');r.style.display='block';r.innerHTML=modelHtml();$('next').style.display='inline-block';};
+function getKey(){try{return localStorage.getItem('gemini_key')||''}catch(e){return ''}}
+function keyStatus(){$('key-status').textContent=getKey()?'APIキー設定済み：AI採点ON':'APIキー未設定：模範訳表示のみ';}
+$('savekey').onclick=()=>{const v=$('apikey').value.trim();if(!v)return;try{localStorage.setItem('gemini_key',v)}catch(e){}$('apikey').value='';keyStatus();};
+$('clearkey').onclick=()=>{try{localStorage.removeItem('gemini_key')}catch(e){}$('apikey').value='';keyStatus();};
+keyStatus();
+// stats
+function loadStats(){try{return JSON.parse(localStorage.getItem('wayaku_stats')||'{"count":0,"sum":0,"best":null,"byCat":{}}')}catch(e){return{count:0,sum:0,best:null,byCat:{}}}}
+function saveStats(s){try{localStorage.setItem('wayaku_stats',JSON.stringify(s))}catch(e){}}
+function renderStats(){const s=loadStats();$('st-count').textContent=s.count;
+ $('st-avg').textContent=s.count?(s.sum/s.count).toFixed(1):'-';
+ $('st-best').textContent=s.best==null?'-':s.best;
+ const lines=Object.entries(s.byCat).map(([c,v])=>c+': '+(v.sum/v.count).toFixed(1)+'点（'+v.count+'問）');
+ $('st-cat').innerHTML=lines.join('<br>');}
+$('reset-stats').onclick=()=>{saveStats({count:0,sum:0,best:null,byCat:{}});renderStats();};
+renderStats();
+function record(score){const s=loadStats();s.count++;s.sum+=score;s.best=s.best==null?score:Math.max(s.best,score);
+ const c=s.byCat[cur.c]||{count:0,sum:0};c.count++;c.sum+=score;s.byCat[cur.c]=c;saveStats(s);renderStats();}
+async function aiGrade(answer){
+ const key=getKey();if(!key)return null;
+ const prompt='大学入試の英文和訳の採点です。\n英文: '+cur.en+'\n模範訳: '+cur.ja+'\n学習者の訳: '+answer+'\n10点満点で採点してください。構文の取り違え、訳し漏れ、意味の逆転、主語・目的語の誤りは厳しく減点してください。日本語として自然で意味が合っていれば、模範訳と表現が違っても減点しません。減点理由と模範訳との差分を日本語で簡潔に（3文以内）述べてください。JSONで {"score": 0から10の整数, "comment": "講評"} のみを返してください。';
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}})});
+   if(res.status===503||res.status===429||res.status>=500){await new Promise(r=>setTimeout(r,1200*(attempt+1)));continue}
+   if(!res.ok)throw new Error('HTTP '+res.status);
+   const data=await res.json();
+   const text=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||'';
+   const j=JSON.parse(text);
+   return {score:Math.max(0,Math.min(10,Math.round(+j.score))),comment:String(j.comment||'')};
+  }catch(e){if(attempt===2)throw e;await new Promise(r=>setTimeout(r,1200*(attempt+1)))}
+ }
+ return null;
+}
+$('grade').onclick=async()=>{
+ if(graded)return;
+ const v=$('ans').value.trim();
+ const r=$('result');r.style.display='block';
+ if(!getKey()){r.innerHTML='<div class="comment">APIキーが未設定のため、模範訳を表示します。自己確認してください。</div>'+modelHtml();$('next').style.display='inline-block';return}
+ if(!v){r.innerHTML='<div class="comment">和訳を入力してください。</div>';return}
+ $('grade').disabled=true;r.innerHTML='<div class="comment">AI採点中…</div>';
+ try{
+  const g=await aiGrade(v);
+  graded=true;record(g.score);
+  const color=g.score>=8?'var(--ok)':g.score>=5?'var(--amber)':'#dc2626';
+  r.innerHTML='<div class="score" style="color:'+color+'">'+g.score+'<small> / 10点</small></div><div class="comment"></div>'+modelHtml();
+  r.querySelector('.comment').textContent=g.comment;
+ }catch(e){
+  r.innerHTML='<div class="comment">採点に失敗しました（'+e.message+'）。キーが正しいか確認するか、模範訳で自己確認してください。</div>'+modelHtml();
+ }
+ $('grade').disabled=false;$('next').style.display='inline-block';
+};
+</script></body></html>
