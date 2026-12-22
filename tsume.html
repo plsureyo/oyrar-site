@@ -204,7 +204,7 @@ let prob=null,st=null,node=null,sel=null,history=[],snapshots=[],finished=false,
 const depthsEl=$('depths');
 for(const d of [3,5,7,9,11]){
   const b=document.createElement('button');b.textContent=d+'手詰め';b.dataset.d=d;
-  b.onclick=()=>{depth=d;localStorage.setItem('tsume_depth',d);newProblem();};
+  b.onclick=()=>{if(taMode&&taRunning)return;depth=d;localStorage.setItem('tsume_depth',d);if(taMode&&finished){taStart();return;}if(taMode){rkGame='tsume-ta-'+depth;rkLoad();}newProblem();if(taMode&&!taRunning)msg('タイムアタック（3分）。準備ができたらスタート');};
   depthsEl.appendChild(b);
 }
 function usiToMove(u){
@@ -277,10 +277,10 @@ function onSquare(i){
 }
 function tryMove(m){
   sel=null;
-  if(!isCheckMove(st,m,1)){msg('王手になっていません');render();return;}
+  if(!isCheckMove(st,m,1)){msg('王手になっていません');render();taMiss();return;}
   const u=usi(m);
   const opt=node.find(([ou])=>ou===u);
-  if(!opt){msg('不正解。その手では詰みません');render();if(taMode&&taRunning){taLock=true;$('miss').style.display='flex';setTimeout(()=>{$('miss').style.display='none';taLock=false;if(taRunning)newProblem();},1000);}return;}
+  if(!opt){msg('不正解。その手では詰みません');render();taMiss();return;}
   snapshots.push({st:clone(st),node,history:[...history],lastTo});
   history.push(moveName(st,m,1));lastTo=m.to;
   st=apply(st,m,1);
@@ -304,18 +304,20 @@ function taUI(){$('taInfo').textContent=taRunning?('残り '+Math.floor(taLeft/6
 function rkReset(){}
 function rkSolved(){if(prob===countedProb)return;countedProb=prob;if(taMode&&taRunning){taCount++;taUI();setTimeout(()=>{if(taRunning)newProblem();},600);}}
 function taStop(){taRunning=false;clearInterval(taTimer);}
-function taStart(){taMode=true;taCount=0;taLeft=180;taRunning=false;countedProb=null;
+function taMiss(){if(!(taMode&&taRunning))return;taLock=true;$('miss').style.display='flex';setTimeout(()=>{$('miss').style.display='none';taLock=false;if(taMode&&taRunning)newProblem();},1000);}
+function taFinish(){taStop();finished=true;msg('終了！正解 '+taCount+'問');rkScore=taCount;rkName.value=localStorage.nickname||'';rkBtn.disabled=taCount===0;rkMsg.textContent='';rkForm.style.display='block';render();}
+function taStart(){if(taMode&&(taRunning||!finished))return;taMode=true;taCount=0;taLeft=180;taRunning=false;taLock=false;$('miss').style.display='none';countedProb=null;
   $('modeN').classList.remove('on');$('modeTA').classList.add('on');$('taInfo').style.display='block';
   $('rk').style.display='block';rkForm.style.display='none';rkGame='tsume-ta-'+depth;rkLoad();
   $('answer').style.display='none';$('undo').style.display='none';$('retry').style.display='none';$('next').textContent='スキップ（-1秒）';
   taUI();newProblem();$('taStart').style.display='flex';msg('タイムアタック（3分）。準備ができたらスタート');}
 function taBegin(){if(!taMode||taRunning)return;taRunning=true;$('taStart').style.display='none';msg(depth+'手詰め。攻方の番です');clearInterval(taTimer);
-  taTimer=setInterval(()=>{taLeft--;taUI();if(taLeft<=0){taStop();finished=true;msg('終了！正解 '+taCount+'問');rkScore=taCount;rkName.value=localStorage.nickname||'';rkBtn.disabled=taCount===0;rkMsg.textContent='';rkForm.style.display='block';render();}},1000);}
-function taEnd(){taMode=false;taStop();$('modeTA').classList.remove('on');$('modeN').classList.add('on');
+  taTimer=setInterval(()=>{taLeft--;taUI();if(taLeft<=0)taFinish();},1000);}
+function taEnd(){taMode=false;taStop();taLock=false;$('miss').style.display='none';$('modeTA').classList.remove('on');$('modeN').classList.add('on');
   $('taInfo').style.display='none';$('rk').style.display='none';$('taStart').style.display='none';
   $('answer').style.display='';$('undo').style.display='';$('retry').style.display='';$('next').textContent='次の問題';newProblem();}
 $('modeTA').onclick=taStart;$('taStartBtn').onclick=taBegin;$('modeN').onclick=()=>{if(taMode)taEnd();};
-$('next').onclick=()=>{if(taMode&&taRunning){taLeft=Math.max(0,taLeft-1);taUI();}newProblem();};
+$('next').onclick=()=>{if(taMode&&(!taRunning||taLock||finished))return;if(taMode&&taRunning){taLeft=Math.max(0,taLeft-1);taUI();if(taLeft<=0){taFinish();return;}}newProblem();};
 $('retry').onclick=()=>{
   st=parseSFEN(prob.s);node=prob.t;sel=null;history=[];snapshots=[];finished=false;showing=false;lastTo=-1;
   msg(depth+'手詰め。攻方の番です');render();
