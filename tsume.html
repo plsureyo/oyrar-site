@@ -47,7 +47,7 @@ button.on{background:#a5c8ff;color:#0a1430}
 <div id=msg></div>
 <div id=hist></div>
 <div class=hand id=handG><span class=who>玉方<br>持駒</span></div>
-<div style="position:relative"><div id=board></div><div id=miss style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:180px;font-weight:700;color:rgba(255,60,60,.85);pointer-events:none;z-index:3">✕</div></div>
+<div style="position:relative"><div id=board></div><div id=taStart style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:rgba(5,9,20,.72);z-index:4;border-radius:6px"><button id=taStartBtn style="font-size:22px;padding:16px 36px">スタート</button></div><div id=miss style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:180px;font-weight:700;color:rgba(255,60,60,.85);pointer-events:none;z-index:3">✕</div></div>
 <div class=hand id=handS><span class=who>攻方<br>持駒</span></div>
 <div class=controls>
 <button id=next>次の問題</button>
@@ -304,16 +304,17 @@ function taUI(){$('taInfo').textContent=taRunning?('残り '+Math.floor(taLeft/6
 function rkReset(){}
 function rkSolved(){if(prob===countedProb)return;countedProb=prob;if(taMode&&taRunning){taCount++;taUI();setTimeout(()=>{if(taRunning)newProblem();},600);}}
 function taStop(){taRunning=false;clearInterval(taTimer);}
-function taStart(){taMode=true;taCount=0;taLeft=180;taRunning=true;countedProb=null;
+function taStart(){taMode=true;taCount=0;taLeft=180;taRunning=false;countedProb=null;
   $('modeN').classList.remove('on');$('modeTA').classList.add('on');$('taInfo').style.display='block';
   $('rk').style.display='block';rkForm.style.display='none';rkGame='tsume-ta-'+depth;rkLoad();
   $('answer').style.display='none';$('undo').style.display='none';$('retry').style.display='none';$('next').textContent='スキップ（-1秒）';
-  taUI();newProblem();clearInterval(taTimer);
+  taUI();newProblem();$('taStart').style.display='flex';msg('タイムアタック（3分）。準備ができたらスタート');}
+function taBegin(){if(!taMode||taRunning)return;taRunning=true;$('taStart').style.display='none';msg(depth+'手詰め。攻方の番です');clearInterval(taTimer);
   taTimer=setInterval(()=>{taLeft--;taUI();if(taLeft<=0){taStop();finished=true;msg('終了！正解 '+taCount+'問');rkScore=taCount;rkName.value=localStorage.nickname||'';rkBtn.disabled=taCount===0;rkMsg.textContent='';rkForm.style.display='block';render();}},1000);}
 function taEnd(){taMode=false;taStop();$('modeTA').classList.remove('on');$('modeN').classList.add('on');
-  $('taInfo').style.display='none';$('rk').style.display='none';
+  $('taInfo').style.display='none';$('rk').style.display='none';$('taStart').style.display='none';
   $('answer').style.display='';$('undo').style.display='';$('retry').style.display='';$('next').textContent='次の問題';newProblem();}
-$('modeTA').onclick=taStart;$('modeN').onclick=()=>{if(taMode)taEnd();};
+$('modeTA').onclick=taStart;$('taStartBtn').onclick=taBegin;$('modeN').onclick=()=>{if(taMode)taEnd();};
 $('next').onclick=()=>{if(taMode&&taRunning){taLeft=Math.max(0,taLeft-1);taUI();}newProblem();};
 $('retry').onclick=()=>{
   st=parseSFEN(prob.s);node=prob.t;sel=null;history=[];snapshots=[];finished=false;showing=false;lastTo=-1;
