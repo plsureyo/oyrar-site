@@ -298,7 +298,7 @@ function tryMove(m){
   },450);
 }
 const RK='https://oyrar-ranking.oyrar.workers.dev',esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let rkDone=0,rkScore=0,rkGame='tsume-streak';function rkLoad(){fetch(RK+'/scores?game='+rkGame).then(r=>r.json()).then(d=>rkList.innerHTML=d.scores.slice(0,10).map((s,i)=>`<div><span>${i+1}. ${esc(s.name)}</span><b>${s.score}問</b></div>`).join('')||'まだ登録がありません').catch(()=>rkList.textContent='読み込めませんでした')}function rkShow(s){rkScore=s;rkName.value=localStorage.nickname||'';rkBtn.disabled=false;rkMsg.textContent='';rkForm.style.display='block'}rkBtn.onclick=()=>{let n=rkName.value.trim();if(!n){rkName.focus();return}localStorage.nickname=n;rkBtn.disabled=true;fetch(RK+'/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:rkGame,name:n,score:rkScore})}).then(r=>r.json()).then(d=>{if(d.ok){rkMsg.textContent='登録しました';rkLoad()}else throw 0}).catch(()=>{rkBtn.disabled=false;rkMsg.textContent='登録に失敗しました'})};
-let taLock=false,taMode=false,taLeft=0,taCount=0,taTimer=null,taRunning=false,countedProb=null;
+let taLock=false,taMode=false,taLeft=0,taCount=0,taTimer=null,taRunning=false,countedProb=null,taDeadline=0;
 rkForm.style.display='none';$('rk').style.display='none';
 function taUI(){$('taInfo').textContent=taRunning?('残り '+Math.floor(taLeft/60)+':'+String(taLeft%60).padStart(2,'0')+'　正解 '+taCount+'問'):('正解 '+taCount+'問');}
 function rkReset(){}
@@ -312,12 +312,12 @@ function taStart(){if(taMode&&(taRunning||!finished))return;taMode=true;taCount=
   $('answer').style.display='none';$('undo').style.display='none';$('retry').style.display='none';$('next').textContent='スキップ（-1秒）';
   taUI();newProblem();$('taStart').style.display='flex';msg('タイムアタック（3分）。準備ができたらスタート');}
 function taBegin(){if(!taMode||taRunning)return;taRunning=true;$('taStart').style.display='none';msg(depth+'手詰め。攻方の番です');clearInterval(taTimer);
-  taTimer=setInterval(()=>{taLeft--;taUI();if(taLeft<=0)taFinish();},1000);}
+  taDeadline=Date.now()+taLeft*1000;taTimer=setInterval(()=>{taLeft=Math.max(0,Math.ceil((taDeadline-Date.now())/1000));taUI();if(taLeft<=0)taFinish();},250);}
 function taEnd(){taMode=false;taStop();taLock=false;$('miss').style.display='none';$('modeTA').classList.remove('on');$('modeN').classList.add('on');
   $('taInfo').style.display='none';$('rk').style.display='none';$('taStart').style.display='none';
   $('answer').style.display='';$('undo').style.display='';$('retry').style.display='';$('next').textContent='次の問題';newProblem();}
 $('modeTA').onclick=taStart;$('taStartBtn').onclick=taBegin;$('modeN').onclick=()=>{if(taMode)taEnd();};
-$('next').onclick=()=>{if(taMode&&(!taRunning||taLock||finished))return;if(taMode&&taRunning){taLeft=Math.max(0,taLeft-1);taUI();if(taLeft<=0){taFinish();return;}}newProblem();};
+$('next').onclick=()=>{if(taMode&&(!taRunning||taLock||finished))return;if(taMode&&taRunning){taDeadline-=1000;taLeft=Math.max(0,Math.ceil((taDeadline-Date.now())/1000));taUI();if(taLeft<=0){taFinish();return;}}newProblem();};
 $('retry').onclick=()=>{
   st=parseSFEN(prob.s);node=prob.t;sel=null;history=[];snapshots=[];finished=false;showing=false;lastTo=-1;
   msg(depth+'手詰め。攻方の番です');render();

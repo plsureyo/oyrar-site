@@ -63,7 +63,7 @@ a.back{color:#a5c8ff;font-size:13px;text-decoration:none}
 </main>
 <script>
 const DIFFS=[{w:9,h:9,m:10},{w:16,h:16,m:40},{w:30,h:16,m:99}];
-let hover=-1,di=0,W,H,M,cells=[],started=false,over=false,flags=0,opened=0,timer=null,sec=0,flagMode=false;
+let hover=-1,di=0,W,H,M,cells=[],started=false,over=false,flags=0,opened=0,timer=null,sec=0,startAt=0,flagMode=false;
 const $=id=>document.getElementById(id),board=$('board');
 try{di=Math.min(2,Math.max(0,+localStorage.msDiff||0))}catch(e){}
 function bestKey(){return 'msBest'+di}
@@ -73,7 +73,7 @@ function newGame(){
  rkForm.style.display='none';rkGame=RKIDS[di];if(rkLoadedDi!==di){rkLoadedDi=di;rkLoad()}
  const d=DIFFS[di];W=d.w;H=d.h;M=d.m;
  cells=Array.from({length:W*H},()=>({mine:false,open:false,flag:false,n:0}));
- started=false;over=false;flags=0;opened=0;sec=0;
+ started=false;over=false;flags=0;opened=0;sec=0;startAt=0;
  clearInterval(timer);timer=null;
  $('time').textContent='0';$('msg').textContent='';$('face').textContent='🙂';
  document.querySelectorAll('#diff [data-d]').forEach(b=>b.classList.toggle('on',+b.dataset.d===di));
@@ -85,7 +85,7 @@ function plant(safe){
  for(let k=0;k<M;k++){const j=k+((Math.random()*(pool.length-k))|0);[pool[k],pool[j]]=[pool[j],pool[k]];cells[pool[k]].mine=true}
  cells.forEach((c,i)=>c.n=neighbors(i).filter(j=>cells[j].mine).length);
 }
-function startTimer(){timer=setInterval(()=>{sec=Math.min(999,sec+1);$('time').textContent=sec},1000)}
+function startTimer(){startAt=Date.now()-sec*1000;timer=setInterval(()=>{sec=Math.min(999,Math.floor((Date.now()-startAt)/1000));$('time').textContent=sec},250)}
 function updateHud(){$('mines').textContent=M-flags}
 function render(){
  const size=Math.max(20,Math.min(38,Math.floor((Math.min(innerWidth-24,760)-12-(W-1)*2)/W)));
@@ -108,7 +108,7 @@ function reveal(i){
  }
 }
 function end(win,hit){
- over=true;clearInterval(timer);
+ over=true;clearInterval(timer);if(startAt)sec=Math.min(999,Math.floor((Date.now()-startAt)/1000));
  if(win){$('face').textContent='😎';flags=M;cells.forEach(c=>{if(c.mine)c.flag=true});
   let prev=null;try{prev=+localStorage[bestKey()]||null}catch(e){}
   if(!prev||sec<prev){try{localStorage[bestKey()]=sec}catch(e){}$('msg').textContent=`クリア！ ${sec}秒（ベスト更新）`}
