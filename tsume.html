@@ -47,7 +47,7 @@ button.on{background:#a5c8ff;color:#0a1430}
 <div id=msg></div>
 <div id=hist></div>
 <div class=hand id=handG><span class=who>玉方<br>持駒</span></div>
-<div id=board></div>
+<div style="position:relative"><div id=board></div><div id=miss style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:180px;font-weight:700;color:rgba(255,60,60,.85);pointer-events:none;z-index:3">✕</div></div>
 <div class=hand id=handS><span class=who>攻方<br>持駒</span></div>
 <div class=controls>
 <button id=next>次の問題</button>
@@ -250,7 +250,7 @@ function renderHand(el,hi){
     holder.innerHTML=KANJI2[t][0]+'<br>'+KANJI2[t][1];
     if(hi===1)holder.classList.add('gote');
     if(sel&&sel.from===-1&&sel.drop===t&&hi===0){holder.style.background='linear-gradient(160deg,#9fc2ff,#5b93ff)';holder.style.filter='drop-shadow(0 0 4px #1e6eff)';}
-    if(hi===0)holder.onclick=()=>{if(finished||showing)return;sel=(sel&&sel.from===-1&&sel.drop===t)?null:{from:-1,drop:t};render();};
+    if(hi===0)holder.onclick=()=>{if(finished||showing||taLock)return;sel=(sel&&sel.from===-1&&sel.drop===t)?null:{from:-1,drop:t};render();};
     const wrap2=document.createElement('span');wrap2.style.cssText='position:relative;flex:none';wrap2.appendChild(holder);el.appendChild(wrap2);
     if(c>1){const cnt=document.createElement('span');cnt.className='cnt';cnt.textContent=c;wrap2.appendChild(cnt);}
   }
@@ -259,7 +259,7 @@ function legalDests(s){
   return genMoves(st,1).filter(m=>s.from===-1?(m.from===-1&&m.drop===s.drop):m.from===s.from).map(m=>m.to);
 }
 function onSquare(i){
-  if(finished||showing)return;
+  if(finished||showing||taLock)return;
   const p=st.b[i];
   if(sel&&sel.from===i){sel=null;render();return;}
   if(sel){
@@ -280,7 +280,7 @@ function tryMove(m){
   if(!isCheckMove(st,m,1)){msg('王手になっていません');render();return;}
   const u=usi(m);
   const opt=node.find(([ou])=>ou===u);
-  if(!opt){msg('不正解。その手では詰みません');render();if(taMode&&taRunning)setTimeout(()=>{if(taRunning)newProblem();},700);return;}
+  if(!opt){msg('不正解。その手では詰みません');render();if(taMode&&taRunning){taLock=true;$('miss').style.display='flex';setTimeout(()=>{$('miss').style.display='none';taLock=false;if(taRunning)newProblem();},1000);}return;}
   snapshots.push({st:clone(st),node,history:[...history],lastTo});
   history.push(moveName(st,m,1));lastTo=m.to;
   st=apply(st,m,1);
@@ -298,7 +298,7 @@ function tryMove(m){
   },450);
 }
 const RK='https://oyrar-ranking.oyrar.workers.dev',esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let rkDone=0,rkScore=0,rkGame='tsume-streak';function rkLoad(){fetch(RK+'/scores?game='+rkGame).then(r=>r.json()).then(d=>rkList.innerHTML=d.scores.slice(0,10).map((s,i)=>`<div><span>${i+1}. ${esc(s.name)}</span><b>${s.score}問</b></div>`).join('')||'まだ登録がありません').catch(()=>rkList.textContent='読み込めませんでした')}function rkShow(s){rkScore=s;rkName.value=localStorage.nickname||'';rkBtn.disabled=false;rkMsg.textContent='';rkForm.style.display='block'}rkBtn.onclick=()=>{let n=rkName.value.trim();if(!n){rkName.focus();return}localStorage.nickname=n;rkBtn.disabled=true;fetch(RK+'/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:rkGame,name:n,score:rkScore})}).then(r=>r.json()).then(d=>{if(d.ok){rkMsg.textContent='登録しました';rkLoad()}else throw 0}).catch(()=>{rkBtn.disabled=false;rkMsg.textContent='登録に失敗しました'})};
-let taMode=false,taLeft=0,taCount=0,taTimer=null,taRunning=false,countedProb=null;
+let taLock=false,taMode=false,taLeft=0,taCount=0,taTimer=null,taRunning=false,countedProb=null;
 rkForm.style.display='none';$('rk').style.display='none';
 function taUI(){$('taInfo').textContent=taRunning?('残り '+Math.floor(taLeft/60)+':'+String(taLeft%60).padStart(2,'0')+'　正解 '+taCount+'問'):('正解 '+taCount+'問');}
 function rkReset(){}
@@ -307,14 +307,14 @@ function taStop(){taRunning=false;clearInterval(taTimer);}
 function taStart(){taMode=true;taCount=0;taLeft=180;taRunning=true;countedProb=null;
   $('modeN').classList.remove('on');$('modeTA').classList.add('on');$('taInfo').style.display='block';
   $('rk').style.display='block';rkForm.style.display='none';rkGame='tsume-ta-'+depth;rkLoad();
-  $('answer').style.display='none';$('undo').style.display='none';$('retry').style.display='none';$('next').textContent='スキップ';
+  $('answer').style.display='none';$('undo').style.display='none';$('retry').style.display='none';$('next').textContent='スキップ（-1秒）';
   taUI();newProblem();clearInterval(taTimer);
   taTimer=setInterval(()=>{taLeft--;taUI();if(taLeft<=0){taStop();finished=true;msg('終了！正解 '+taCount+'問');rkScore=taCount;rkName.value=localStorage.nickname||'';rkBtn.disabled=taCount===0;rkMsg.textContent='';rkForm.style.display='block';render();}},1000);}
 function taEnd(){taMode=false;taStop();$('modeTA').classList.remove('on');$('modeN').classList.add('on');
   $('taInfo').style.display='none';$('rk').style.display='none';
   $('answer').style.display='';$('undo').style.display='';$('retry').style.display='';$('next').textContent='次の問題';newProblem();}
 $('modeTA').onclick=taStart;$('modeN').onclick=()=>{if(taMode)taEnd();};
-$('next').onclick=newProblem;
+$('next').onclick=()=>{if(taMode&&taRunning){taLeft=Math.max(0,taLeft-1);taUI();}newProblem();};
 $('retry').onclick=()=>{
   st=parseSFEN(prob.s);node=prob.t;sel=null;history=[];snapshots=[];finished=false;showing=false;lastTo=-1;
   msg(depth+'手詰め。攻方の番です');render();
