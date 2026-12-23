@@ -13,6 +13,8 @@ body::after{width:48vmax;height:48vmax;bottom:-20vmax;right:-12vmax;background:r
 main{position:relative;z-index:1;width:min(980px,100%);text-align:center}
 h1{font-size:clamp(30px,6vw,46px);margin:0 0 14px;letter-spacing:.14em;font-weight:700;background:linear-gradient(90deg,#e8eefc,#a5c8ff 55%,#f5c98a);-webkit-background-clip:text;background-clip:text;color:transparent}
 h1::after{content:"";display:block;width:56px;height:2px;margin:16px auto 0;border-radius:2px;background:linear-gradient(90deg,transparent,#d97706,transparent)}
+.apikey-banner{display:inline-block;margin-top:22px;padding:10px 22px;border-radius:999px;background:rgba(217,119,6,.18);border:1px solid rgba(245,201,138,.55);color:#f5c98a;text-decoration:none;font-size:15px;font-weight:700;letter-spacing:.06em;transition:background .18s}
+.apikey-banner:hover{background:rgba(217,119,6,.32)}
 .tabs{display:inline-flex;gap:4px;margin-top:30px;padding:4px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(165,200,255,.25);backdrop-filter:blur(6px)}
 .tabs button{appearance:none;border:0;background:transparent;color:#c7d4f2;font:inherit;font-size:15px;font-weight:700;letter-spacing:.12em;padding:9px 30px;border-radius:999px;cursor:pointer;transition:background .18s,color .18s}
 .tabs button.on{background:linear-gradient(90deg,#e8eefc,#a5c8ff);color:#16233f;box-shadow:0 4px 16px rgba(96,150,255,.35)}
@@ -29,6 +31,7 @@ a.card:hover{transform:translateY(-4px);box-shadow:0 24px 48px rgba(0,0,0,.5),0 
 .card span{color:#5a6a8a;font-size:14px;line-height:1.6}
 </style></head><body><main>
 <h1>oyrar.loc.cc</h1>
+<div><a class=apikey-banner href="apikey.html">鍵 APIキーの作り方（AI採点に必要・初めての人向け）</a></div>
 <div class=tabs role=tablist>
 <button type=button data-tab=game role=tab>ゲーム</button>
 <button type=button data-tab=study role=tab>学習</button>
@@ -41,7 +44,6 @@ a.card:hover{transform:translateY(-4px);box-shadow:0 24px 48px rgba(0,0,0,.5),0 
 <a class=card data-cat=game href="tsume.html"><div class=thumb style="background:linear-gradient(150deg,#5b3a1e,#92600f)"><b>詰</b><i>3手〜11手</i></div><h2>ランダム詰将棋</h2><span>手数を選んで<br>ランダム出題・盤面で解ける</span></a>
 <a class=card data-cat=study href="kobun.html"><div class=thumb style="background:linear-gradient(150deg,#3b2f63,#7c3a2d)"><b>あはれ</b><i>古文単語384</i></div><h2>古文単語384</h2><span>古文単語クイズ<br>番号・品詞・間違えた単語</span></a>
 <a class=card data-cat=study href="wayaku.html"><div class=thumb style="background:linear-gradient(150deg,#14532d,#1f6f8b)"><b>訳</b><i>英文和訳229</i></div><h2>英文和訳トレーニング</h2><span>構文別＋長文エッセイを和訳して<br>AI採点（10点満点）</span></a>
-<a class=card data-cat=study href="apikey.html"><div class=thumb style="background:linear-gradient(150deg,#7c2d12,#b45309)"><b>鍵</b><i>Gemini APIキー</i></div><h2>APIキーの作り方</h2><span>AI採点に使うキーを<br>初めての人向けに解説</span></a>
 <a class=card data-cat=study href="math.html"><div class=thumb><b>∑ ∫ √</b><i>ランダム出題</i></div><h2>数学問題</h2><span>ワンクリックで1問<br>数Ⅰ・Ⅱ・Ａ・Ｂ・<span style="white-space:nowrap">共通テスト</span></span></a>
 </div></main>
 <script>
