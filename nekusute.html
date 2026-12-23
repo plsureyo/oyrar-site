@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ネクステ 熟語558 クイズ</title>
+<style>
+:root{--bg:#0f172a;--bg2:#1e293b;--card:#fff;--ink:#1e293b;--sub:#64748b;--accent:#2563eb;--accent2:#1d4ed8;--amber:#d97706;--ok:#16a34a;--ok-bg:#dcfce7;--ng:#dc2626;--ng-bg:#fee2e2;--line:#e2e8f0;--radius:16px}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:radial-gradient(900px 500px at 15% -10%,rgba(37,99,235,.45),transparent 60%),radial-gradient(700px 450px at 110% 10%,rgba(217,119,6,.35),transparent 55%),linear-gradient(160deg,var(--bg),var(--bg2));padding:2em 1em 3em}
+header{text-align:center;color:#fff;margin-bottom:1.3em}
+header .badge{display:inline-block;font-size:.78em;letter-spacing:.18em;font-weight:700;color:#fbbf24;border:1px solid rgba(251,191,36,.55);border-radius:999px;padding:.25em 1em;margin-bottom:.7em}
+header h1{margin:0;font-size:2.1em;font-weight:800}header h1 .num{color:#60a5fa}
+header p{margin:.45em 0 0;color:#cbd5e1;font-size:.92em}
+.layout{max-width:680px;margin:0 auto}
+@media(min-width:1100px){.layout{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:1.1em;align-items:start}.side{position:sticky;top:1em}}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:0 18px 45px rgba(2,6,23,.45);padding:1.4em 1.5em;margin-bottom:1.1em}
+.tabs{display:flex;gap:.4em;flex-wrap:wrap;margin-bottom:1em}
+.tab{font:inherit;font-weight:700;cursor:pointer;border:1.5px solid var(--line);background:#f8fafc;color:var(--sub);border-radius:999px;padding:.4em 1.05em}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:.9em 1.2em;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:.3em}
+.field label{font-size:.78em;font-weight:700;color:var(--sub);letter-spacing:.06em}
+.field .row{display:flex;align-items:center;gap:.35em;flex-wrap:wrap}
+input[type=number],input[type=text],select{font:inherit;font-size:.95em;padding:.5em .6em;border:1.5px solid var(--line);border-radius:10px;background:#f8fafc;color:var(--ink);outline:none}
+input[type=number]{width:5.2em}input[type=text]{width:11em}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.18);background:#fff}
+.chk{display:inline-flex;align-items:center;gap:.3em;border:1.5px solid var(--line);border-radius:999px;padding:.4em .85em;cursor:pointer;font-weight:600;background:#f8fafc}
+.chk input{accent-color:var(--accent)}
+.btn{font:inherit;font-weight:700;cursor:pointer;border:none;border-radius:12px;padding:.65em 1.5em}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 18px rgba(37,99,235,.35)}
+.btn-ghost{background:#f1f5f9;color:var(--sub);border:1.5px solid var(--line)}
+.hint{font-size:.8em;color:var(--sub);margin-top:.55em;line-height:1.6}
+.err{color:var(--ng);font-size:.85em;font-weight:700;margin-top:.5em}
+.poolinfo{font-size:.88em;color:var(--sub);margin-top:.7em}.poolinfo b{color:var(--ink)}
+#quiz{display:none}
+.qmeta{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:.85em;margin-bottom:.4em;gap:1em}
+.qmeta .tag{font-weight:700;color:var(--accent);background:#eff6ff;border-radius:999px;padding:.15em .8em}
+.qbar{height:7px;background:#e8eef7;border-radius:999px;overflow:hidden;margin-bottom:1.1em}
+.qbar i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,var(--accent));transition:width .35s}
+#word{text-align:center;font-weight:800;line-height:1.35;margin:.35em 0 .9em;font-size:2.5em;word-break:break-word}
+#word.jp{font-size:1.65em}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:1.02em;cursor:pointer;background:#fff;border:1.5px solid var(--line);border-radius:13px;padding:.85em 1.05em;margin:.5em 0}
+.opt:hover:not(:disabled){border-color:var(--accent);background:#f5f9ff}
+.opt:disabled{cursor:default}
+.opt.ok{background:var(--ok-bg);border-color:var(--ok);color:#14532d;font-weight:700}
+.opt.ng{background:var(--ng-bg);border-color:var(--ng);color:#7f1d1d;font-weight:700}
+.free-row{display:flex;gap:.6em;flex-wrap:wrap}
+.free-row input{flex:1;min-width:180px;font:inherit;font-size:1.1em;padding:.65em .8em;border:1.5px solid var(--line);border-radius:12px;background:#f8fafc;outline:none}
+kbd{font-family:inherit;background:#f1f5f9;border:1px solid #cbd5e1;border-bottom-width:2.5px;border-radius:6px;padding:.05em .45em}
+#msg,#prev{margin-top:1em;border-radius:13px;padding:.95em 1.1em;display:none;line-height:1.65}
+#msg.ok,#prev.ok{display:block;background:var(--ok-bg);border:1.5px solid #86efac}
+#msg.ng,#prev.ng{display:block;background:var(--ng-bg);border:1.5px solid #fca5a5}
+.verdict{font-weight:800;font-size:1.08em}.ok .verdict{color:var(--ok)}.ng .verdict{color:var(--ng)}
+#prev{font-size:.95em}#prev .label{font-size:.78em;color:var(--sub);font-weight:700;letter-spacing:.06em}
+#msg .btn{margin-top:.7em}
+#score{color:#cbd5e1;text-align:center;font-size:.92em;min-height:1.4em}
+.progress-head{display:flex;justify-content:space-between;align-items:baseline;gap:1em;flex-wrap:wrap}
+.progress-head .title{font-weight:800}.progress-head .note{font-size:.78em;color:var(--sub)}
+.ringwrap{display:flex;align-items:center;gap:1.1em;margin:.9em 0}
+.ring{width:92px;height:92px;flex:none}
+.ring .pct{font-size:1.25em;font-weight:800}
+.legend{font-size:.88em;line-height:1.9;color:var(--sub)}.legend b{color:var(--ink)}
+.dot{display:inline-block;width:.7em;height:.7em;border-radius:3px;margin-right:.45em}
+.stack{height:12px;border-radius:999px;overflow:hidden;display:flex;background:#e8eef7;margin:.4em 0 .2em}
+.stack i{display:block;height:100%}
+.sec{margin-top:1em}.sec h3{font-size:.85em;color:var(--sub);margin:0 0 .5em}
+.secrow{display:grid;grid-template-columns:4.6em 1fr 3.4em;gap:.6em;align-items:center;font-size:.8em;margin:.28em 0;cursor:pointer;background:none;border:none;font:inherit;text-align:left;width:100%;padding:.1em 0;color:var(--ink)}
+.secrow:hover .seclabel{color:var(--accent);font-weight:700}
+.secbar{height:8px;background:#e8eef7;border-radius:999px;overflow:hidden;display:flex}
+.secbar i{display:block;height:100%}
+.trend{margin-top:1em}.trend h3{font-size:.85em;color:var(--sub);margin:0 0 .45em}
+.trend .marks{font-size:1.05em;letter-spacing:.18em;line-height:1.5;word-break:break-all}
+.trend .o{color:var(--ok);font-weight:800}.trend .x{color:var(--ng);font-weight:800}
+footer{text-align:center;color:#94a3b8;font-size:.8em;margin-top:1.4em}
+@media(max-width:560px){header h1{font-size:1.7em}#word{font-size:2em}#word.jp{font-size:1.4em}.card{padding:1.15em}}
+</style>
+</head>
+<body>
+<header><span class="badge">ENGLISH IDIOMS</span>
+<h1>ネクステ 熟語<span class="num">558</span> クイズ</h1>
+<p>範囲・方向・形式を選んで開始。進捗はこのブラウザに保存されます。</p></header>
+<div class="layout">
+<main>
+<section class="card">
+  <div class="tabs" id="range-tabs">
+    <button class="tab on" data-mode="number">番号範囲</button>
+    <button class="tab" data-mode="wrong">間違えた熟語</button>
+  </div>
+  <div id="pane-number">
+    <div class="field"><label>番号範囲</label>
+    <div class="row"><input type="number" id="from" value="1" min="1" max="558"> 〜 <input type="number" id="to" value="558" min="1" max="558"></div></div>
+  </div>
+  <div id="pane-wrong" style="display:none"><p class="hint" style="margin:0">過去に間違えて、まだ正解していない熟語だけを出題します。</p></div>
+  <div class="err" id="range-err"></div>
+  <div class="poolinfo" id="poolinfo"></div>
+  <div class="controls" style="margin-top:1em">
+    <div class="field"><label>方向</label><select id="dir"><option value="ej">英→日</option><option value="je">日→英</option><option value="mix">ごちゃまぜ</option></select></div>
+    <div class="field"><label>形式</label><select id="fmt"><option value="choice">4択</option><option value="free">自由入力</option><option value="mix">ミックス</option></select></div>
+    <div class="field"><label>出題数（空欄=全問）</label><input type="number" id="count" min="1" placeholder="全問"></div>
+    <div class="field"><label>順序</label><select id="order"><option value="random">ランダム</option><option value="seq">番号順</option></select></div>
+    <button class="btn btn-primary" onclick="start()">開始</button>
+  </div>
+</section>
+<section class="card" id="quiz">
+  <div class="qmeta"><span class="tag" id="qtag"></span><span id="qcount"></span></div>
+  <div class="qbar"><i id="qfill" style="width:0%"></i></div>
+  <div id="word"></div><div id="area"></div><div id="msg"></div><div id="prev"></div>
+</section>
+<p id="score"></p>
+<section class="card">
+  <div class="progress-head"><span class="title">AI採点（任意）</span><span class="note" id="key-status">APIキー未設定：完全一致判定</span></div>
+  <p class="hint">自分のGemini APIキーを入れると、自由入力の回答をAIが意味と品詞で採点します。キーはこのブラウザ内にだけ保存され、Gemini API以外には送信されません。Google AI StudioでキーにHTTPリファラー制限（oyrar.loc.cc のみ許可）をかけると、漏れても他サイトで使えません。 <a href="apikey.html">APIキーの作り方はこちら</a></p>
+  <div class="free-row"><input id="apikey" type="password" autocomplete="off" placeholder="Gemini APIキー" style="flex:1;min-width:180px;font:inherit;padding:.65em .8em;border:1.5px solid var(--line);border-radius:12px;background:#f8fafc">
+  <button class="btn btn-primary" onclick="saveKey()">保存</button>
+  <button class="btn btn-ghost" onclick="clearKey()">削除</button></div>
+</section>
+</main>
+<aside class="side">
+<section class="card">
+  <div class="progress-head"><span class="title">進捗・統計</span><span class="note">このブラウザに保存</span></div>
+  <div class="tabs" id="stat-tabs" style="margin-top:.8em">
+    <button class="tab on" data-stat="all">全体</button>
+    <button class="tab" data-stat="choice">4択</button>
+    <button class="tab" data-stat="free">記述</button>
+  </div>
+  <div class="ringwrap">
+    <svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#e8eef7" stroke-width="11"/><circle id="ring-fg" cx="50" cy="50" r="42" fill="none" stroke="#2563eb" stroke-width="11" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" transform="rotate(-90 50 50)"/><text id="ring-pct" x="50" y="47" text-anchor="middle" class="pct" fill="#1e293b">-%</text><text x="50" y="64" text-anchor="middle" font-size="10" fill="#64748b">正答率</text></svg>
+    <div class="legend" id="stat-legend"></div>
+  </div>
+  <div class="stack" id="stack"></div>
+  <div class="sec"><h3>番号帯別（クリックで範囲に設定）</h3><div id="secbars"></div></div>
+  <div class="trend"><h3>直近30問の正誤</h3><div class="marks" id="trend"></div></div>
+</section>
+</aside>
+</div>
+<footer>oyrar.loc.cc</footer>
+<script>
+const WORDS=[[1,"put A off/put off A","Aを延期する"],[2,"call off A/call A off","Aを中止する"],[3,"put on A/put A on","Aを着る、身につける"],[4,"take off A/take A off","Aを脱ぐ"],[5,"turn down A/turn A down","Aを拒絶する"],[6,"hand in A/hand A in","Aを提出する"],[7,"look up A/look A up","Aを調べる"],[8,"suffer from A","Aで苦しむ、Aに悩む"],[9,"refrain from A","Aを差し控える"],[10,"take on A/take A on","Aを引き受ける"],[11,"look after A","Aの世話をする"],[12,"turn off A/turn A off","A(電灯、テレビなど)を消す、A(水道、ガスなど)を止める"],[13,"succeed in A","Aに成功する"],[14,"run into A(=run across A)","Aに偶然出会う"],[15,"hear of A","Aのうわさをきく、Aのことを聞く"],[16,"hear from A","Aから便りがある"],[17,"bring up A/bring A up","Aを育てる"],[18,"take after A","Aに似ている"],[19,"contribute to A","Aに貢献する、寄与する"],[20,"try on A/try A on","Aを試着する、身につけてみる"],[21,"get over A","Aから回復する、Aに打ち勝つ"],[22,"bring about A/bring A about","Aを引き起こす"],[23,"ask for A","Aを求める"],[24,"look for A","Aを探す"],[25,"take off","離陸する"],[26,"carry out A/carry A out","Aを成し遂げる、実行する"],[27,"set in","(気候、悪天候などが)始まる、起こる"],[28,"stand for A","Aを表す、Aの略である"],[29,"get along with A","Aと仲良くやる"],[30,"put up with A","Aをがまんする"],[31,"come up with A(=think of A)","Aを思いつく、提案する"],[32,"run out of A","Aを切らす"],[33,"get through (with) A","A(仕事など)を終える"],[34,"do away with A","Aを廃止する"],[35,"take A for B","AをBと間違える、誤解する"],[36,"mistake A for B","AをBと間違える"],[37,"take place","行われる、催される"],[38,"make up one's mind","決心する"],[39,"take advantage of A","Aを利用する"],[40,"take care of A","Aの世話をする、Aを処理する"],[41,"catch sight of A","Aを見つける"],[42,"find fault with A","Aの粗探しをする"],[43,"get in touch with A","Aと接触、交際、文通をする"],[44,"take A for granted","Aを当然のことと思う"],[45,"turn out to be A","Aだと判明する"],[46,"speak ill of A","Aの悪口を言う"],[47,"get rid of A","Aを取り除く、片付ける"],[48,"be independent of A","Aから独立している"],[49,"be particular about A","Aについて好みがうるさい"],[50,"be good at A","Aが得意である"],[51,"be indifferent to A","Aに無関心である"],[52,"be full of A","Aでいっぱいである"],[53,"be absent from A","Aを欠席する"],[54,"be proud of A","Aを誇りに思う"],[55,"be sure of A","Aを確信する"],[56,"be likely to do","〜しそうである"],[57,"as good as 〜","〜も同然"],[58,"in fact","実は、それどころか"],[59,"in general","一般に、一般の"],[60,"in particular","とりわけ、特に"],[61,"after all","結局"],[62,"for instance","例えば"],[63,"in a hurry(=in haste)","急いで"],[64,"once in a while","ときどき"],[65,"according to A","Aによれば"],[66,"because of A","Aの理由で、せいで"],[67,"in addition to A","Aに加えて、Aだけでなく"],[68,"in spite of A","Aにもかかわらず"],[69,"A as well as B","Bと同様にAも、BだけでなくAも"],[70,"believe in A","Aの存在を信じる、Aを良いと信じる"],[71,"lay off A/lay A off","Aを一時解雇する"],[72,"break off A","A(関係など)を絶つ、A(交渉など)を打ち切る"],[73,"hope for A","Aを望む"],[74,"consist in A(=lie in A)","Aにある"],[75,"approve of A","Aに賛成する"],[76,"depend on(upon) A","Aによる、A次第である"],[77,"count on(upon) A","Aを当てにする"],[78,"show off A/show A off","Aを見せびらかす"],[79,"consist of A(=be made up of A,be composed of A)","Aから成り立つ"],[80,"put aside A/put A aside","Aを取っておく、蓄える"],[81,"put away A/put A away","Aを片付ける"],[82,"deal with A","Aを扱う、Aに対処する"],[83,"cope with A","Aをうまく処理する"],[84,"result from A","(結果として)Aから生じる"],[85,"result in A","(結果として)Aに終わる、Aになる"],[86,"call on A","A(人)を訪問する"],[87,"make for A","Aに役立つ、Aを生み出す"],[88,"fill out(in) A/fill A out(in)","A(文書など)に必要事項を書き込む"],[89,"brush up A","Aに磨きをかける、Aをやり直す"],[90,"pick up A/pick A up","Aを買う、Aを手に入れる"],[91,"pay for A","Aの代金を払う"],[92,"take to A","Aを好きになる、Aにふける、Aが習慣になる"],[93,"live on A","Aを常食とする、Aで生活していく"],[94,"do without A","Aなしですます"],[95,"die of A","A(病気など)が原因で死ぬ"],[96,"send for A","Aを呼びにやる、(人づてに)呼ぶ"],[97,"take over A/take A over","Aを引き継ぐ"],[98,"major in A","Aを専攻する、専門にする"],[99,"specialize in A","Aを専攻する、専門にする"],[100,"break into A","Aに押し入る、急にAをし始める"],[101,"occur to A","Aの心にふと浮かぶ"],[102,"wear out A/ wear A out","Aを使い古す、Aを疲れ果てさせる"],[103,"let out A/ let A out","A(声など)を上げる"],[104,"apply for A","Aに申し込む、Aを求める"],[105,"rely on(upon) A","Aを当てにする、頼りにする"],[106,"turn to A","Aを当てにする、頼りにする"],[107,"think over A/think A over","Aをじっくり考える、検討する"],[108,"work out A/work A out","A(方法など)を(苦労して)考え出す、Aを苦労して解く、A(税金や費用)を計算する"],[109,"figure out A/ figure A out","Aを解決する、Aを理解する"],[110,"stick to A","Aを固守する"],[111,"cilng to A","Aを固守する"],[112,"correspond with A","Aに一致する"],[113,"fall on A","(ある日付が)Aに当たる"],[114,"set about A","Aにとりかかる"],[115,"tell on A","Aにこたえる、影響する、Aのことを告げ口する"],[116,"rule out A/rule A out","Aを除外する、(頑として)認めない"],[117,"dispose of A","Aを捨てる、Aを処分(処理)する"],[118,"part with A","Aを手放す、売り払う"],[119,"cut down (on) A/cut A down","Aを減らす"],[120,"aim at A","Aを狙う"],[121,"hold back A/hold A back","A(感情など)を抑える、秘密にしておく"],[122,"back up A/back A up","Aを立証する、Aを後援する、支持する"],[123,"take up A","A(スポーツなど)を始める、A(空間)を占める、Aを持ち上げる"],[124,"answer for A","Aを保証する、Aの責任を負う"],[125,"point out A","Aを指摘する"],[126,"run over A","Aを轢く"],[127,"long for A(=be eager for A)","Aを切望する"],[128,"keep to A","A(規則、計画など)に従う"],[129,"insist on A","Aを主張する"],[130,"leave behind A/leave A behind","Aを置き忘れる、Aをあとに残す"],[131,"ask after A","(第三者を通して)Aの容態、健康を尋ねる"],[132,"agree with A","Aと同じ考えである、Aの体質に合う"],[133,"agree to A","A(提案)に同意する、Aすることに同意する"],[134,"go over A","Aを入念に調べる、Aを復習する"],[135,"see A off","Aを見送る"],[136,"cut off A/cut A off","A(電気、電話、話)を断つ"],[137,"keep off A","Aに立ち入らない"],[138,"concentrate on A","Aに集中する"],[139,"persist in A","Aを貫く、Aに固執する"],[140,"amount to A","総計Aになる、結局Aになる"],[141,"make out A/make A out","Aを理解する"],[142,"look over A/look A over","Aを調べる"],[143,"look into A","Aを調査する/研究する"],[144,"go through A","Aを経験する"],[145,"come by A","Aを手に入れる"],[146,"dispense with A","Aなしですます"],[147,"side with A(=take A's side)","Aに味方する"],[148,"lay aside A/lay A aside(=lay by A)","A(金など)を蓄える、A(商品など)を取り置きする"],[149,"account for A","Aについて説明する、Aの原因となる、Aを占める"],[150,"come across A","Aを見つける、Aに出くわす、Aに偶然出会う"],[151,"care for A","Aを好む、Aの世話をする"],[152,"set up A/set A up","Aを設立する"],[153,"put forward A/put A forward","Aを提出する、提案する、推薦する"],[154,"turn in A/turn A in","Aを提出する"],[155,"write down A/write A down","Aを書き留める"],[156,"talk over A/talk A over","Aについて話し合う"],[157,"stand by A","Aを支持する"],[158,"add to A","Aを増す"],[159,"call up A/call A up(=ring up A)","Aに電話する"],[160,"leave out A/leave A out","Aを省く"],[161,"hit on(upon) A","Aを思いつく"],[162,"arrive at A","Aに到着する"],[163,"refer to A","Aを参照する、Aについて言及する"],[164,"pick out A/pick A out","Aを選ぶ"],[165,"take in A/take A in","Aをだます、Aを理解する"],[166,"put out A/put A out","Aを消す"],[167,"single out A/single A out","Aを選び出す、取り上げる"],[168,"keep up A/keep A up","Aを維持する、続ける"],[169,"take back A/take A back","A(言葉など)を撤回する"],[170,"turn up A/turn A up","A(音量、火力、明かり)を大きくする"],[171,"look on(upon) A as B(=think of A as B/see(view)A as B)","AをBとみなす"],[172,"see to A","Aの世話をする"],[173,"wait on A","Aに仕える、給仕する"],[174,"carry on A","Aを続ける"],[175,"feel for A","Aに同情する、Aを手探りで探す"],[176,"let down A/let A down","Aを失望させる"],[177,"break down","故障する、だめになる"],[178,"show up","現れる"],[179,"stay up(=sit up)","寝ずに起きている"],[180,"look out(for A)","(Aに)気をつける、注意する"],[181,"hang up(=ring off)","電話を切る"],[182,"come out(=bring out A)","出版される"],[183,"look on","傍観する"],[184,"turn up","現れる"],[185,"come to(=come around/come to one's senses)","意識(正気)を取り戻す"],[186,"break in(on A)","(Aに)割り込む"],[187,"settle down","落ち着く、定住する、移住する"],[188,"pull up","(車が)止まる"],[189,"eat out","外食する"],[190,"break out","急に起こる、勃発する"],[191,"break up","(会議が)散会する、(学校などが)休みになる、(関係などが)終わる"],[192,"pass away","死ぬ、廃れる"],[193,"come about(=come to pass)","起こる"],[194,"set out(=set off)","出発する"],[195,"put up(at A)","(Aに)泊まる"],[196,"stand out","目立つ"],[197,"make off(away)","急いで逃げる、立ち去る"],[198,"cut in","(人の話を)さえぎる"],[199,"go off","爆発する"],[200,"keep up with A(=keep pace with A/keep abreast of A)","Aに遅れずについて行く"],[201,"make up for A(=compensate for A/make amends for A)","Aを償う、埋め合わせる"],[202,"come down with A","A(病気)にかかる"],[203,"fall short of A","Aに達しない"],[204,"go on with A","Aを続ける"],[205,"go in for A","Aを好む、A(競技など)に参加する、Aを始める"],[206,"get away from A(=escape from A)","Aから逃れる"],[207,"look back on(upon)A","Aを振り返ってみる、思い出す"],[208,"get on with A","Aと仲良くやる"],[209,"get down to A","A(仕事、問題)に取り掛かる、Aの本題に入る"],[210,"look up to A","Aを尊敬する"],[211,"look down on A","Aを見下す"],[212,"live up to A","A(期待など)に応える"],[213,"come up to A","A(期待など)に応える"],[214,"catch up with A","Aに追いつく"],[215,"drop in at A(=call at A)","A(場所)に立ち寄る"],[216,"stand up for A","Aを擁護する"],[217,"stand up to A","Aに抵抗する、Aに(勇敢に)立ち向かう、Aに耐える"],[218,"give in to A(=submit to A/yield to A)","Aに服従する"],[219,"sign up for A","Aに参加申し込みをする、Aに参加する"],[220,"make do with A(manage with A)","Aで間に合わす、すます"],[221,"fill in for A(=substitute for A)","Aの代理を務める"],[222,"talk A out of B/(doing)","Aを説得してB(/〜すること)を思いとどまらせる"],[223,"excuse(forgive)A for B","BのことでAを許す"],[224,"name A after(for) B","BにちなんでAに名前をつける"],[225,"present A with B","AにBを贈る"],[226,"order A from B","AをBに注文する"],[227,"supply A with B","AにBを供給する"],[228,"tell A from B(=know A from B)","AをBと区別する"],[229,"distinguish A from B","AをBと区別する"],[230,"add A to B","AをBに加える"],[231,"compare A to B","AをBにたとえる"],[232,"devote A to B","AをBにささげる"],[233,"ask B of A(=ask A B)","AにBを尋ねる"],[234,"ask A for B","AにBを求める"],[235,"leave A for B","Bに向けてAを出発する"],[236,"attribute A to B(=ascribe A to B)","AをBに帰する"],[237,"congratulate A on(upon) B","AをBのことで祝う"],[238,"regard A as B","AをBとみなす"],[239,"exchange A for B","AをBと交換する"],[240,"depend on(upon) A for B","BのことでAを当てにする"],[241,"look to A for B","AにBを期待する、AのBに頼る"],[242,"impose A on B","AをBに押し付ける"],[243,"treat A to B","AにBをおごる、ごちそうする"],[244,"make progress in(with) A/doing","A/〜することにおいて進歩する"],[245,"take pride in A","Aを誇りに思う"],[246,"take(have) a look at A","Aを見る、Aを検討する"],[247,"play part in A(=play a role in A)","Aで役割を演じる"],[248,"take notice of A","Aに注意を払う"],[249,"have no choice but to do","〜するしかない、せざるを得ない"],[250,"give way to A","Aに譲歩する、屈する"],[251,"make (good) use of A","(うまく)Aを利用する"],[252,"take the risk of doing","〜する危険を冒す"],[253,"have access to A","Aを利用できる、Aに面会できる"],[254,"make way for A","Aに道をあける"],[255,"see the sight of A","Aを見物する"],[256,"give birth to A","Aを産む、生む、Aの原因となる"],[257,"take the place of A","Aに取って代わる"],[258,"make a fool of oneself","ばかなことをして笑いものになる"],[259,"put on weight(=gain weight)","太る"],[260,"go on a diet","ダイエットをする"],[261,"go on (a) strike","ストライキをする"],[262,"come to an end","終わる"],[263,"make a point of doing(=make it a point to do/make it a rule to do)","〜することにしている"],[264,"keep early hours(=keep good hours/keep regular hours)","早寝早起きする"],[265,"make (both) ends meet","収支を合わせる、収入内で生活する"],[266,"come of age","成人に達する"],[267,"make a difference to A","Aにとって重要である、Aに影響を与える"],[268,"make(earn/gain/get) one's(a) living","生計を立てる"],[269,"make sence","意味をなす、賢明である"],[270,"kill time","時間をつぶす"],[271,"hold one's breath","息を殺す、息を止める"],[272,"keep an eye on A","Aから目を離さない、Aに気をつける"],[273,"take (the) trouble to do","わざわざ〜する"],[274,"It makes no difference to A wh節","(wh節)はAにとってどうでもよい"],[275,"take A into consideration","Aを考慮に入れる"],[276,"take A into account(=take account of A/allow for A)","Aを考慮に入れる"],[277,"keep(bear) A in mind","Aを心に留めておく"],[278,"play a visit (to A)","(Aを)訪問する"],[279,"do the shopping(=do some shopping)","買い物をする"],[280,"have a good(great/big) time (of it)","楽しいときを過ごす"],[281,"take a break(=take a rest)","休憩する"],[282,"bring A to light","Aを明るみに出す、暴露する"],[283,"take A's breath away","Aをはっとさせる"],[284,"lose face","メンツを失う"],[285,"beat around the bush","まわりくどい言い方をする、遠回しに言う"],[286,"put A into practice","Aを実行する"],[287,"come(go) into effect","(法律などが)実施される"],[288,"burst into(out) laughter","突然笑い出す"],[289,"run in the family","(性質や病気などが)家族に遺伝している、伝わる"],[290,"give rise to A","Aを引き起こす、生む"],[291,"get the better of A","Aを打ち負かす、A(議論など)に勝つ"],[292,"make fun of A","Aをばかにする、からかう"],[293,"take part in A","Aに参加する"],[294,"make a face at A(=frown at A/grimace at A)","Aにしかめつらをする"],[295,"pull A's leg","Aをからかう"],[296,"take one's time","ゆっくり時間をかける"],[297,"lose one's temper","腹を立てる"],[298,"break one's word(promise)","約束を破る"],[299,"get(have) one's (own) way","自分の思い通りにする"],[300,"learn A by heart","Aを暗記する"],[301,"take sides with A(=side with A)","Aの側につく"],[302,"come to terms with A","A(病気、困難など)を受け入れる、Aに慣れる、Aと折り合いがつく"],[303,"have words (with A)(=have a quarrel (with A))","(Aと)口論する"],[304,"get on A's nerves","Aの神経にさわる"],[305,"make much of A","Aを重視する"],[306,"think much of A(=think highly of A)","Aを重視する"],[307,"think better of A(=have second thought(s) about A)","Aを考え直す"],[308,"behave oneself","行儀よくする"],[309,"what 〜 do with A","Aをどう処理するか/扱うか"],[310,"see (to it) that節","〜するように取り計らう"],[311,"make sure that節(of A)","〜を(Aを)確かめる"],[312,"leave much to be desired","改善の余地がかなりある"],[313,"bring(drive) A home to B","AのことをBにしみじみ分からせる"],[314,"see much of A","Aによく会う"],[315,"keep on doing","〜し続ける"],[316,"make believe that節","〜のふりをする"],[317,"avail oneself of A","Aを利用する"],[318,"hold good","有効である"],[319,"make the most of A","Aを最大限に利用する"],[320,"appeal to A","Aに訴える、Aの気を引く"],[321,"hand over A/hand A over","Aを手渡す"],[322,"head for A","Aに向かって(まっすぐ)進む"],[323,"make up A/make A up","Aをでっちあげる"],[324,"meet with A","Aに遭遇する、偶然出会う"],[325,"resort to A","Aに訴える、頼る"],[326,"catch on","流行する"],[327,"die out","(家系、種族などが)絶滅する"],[328,"leave A to B","AをBに任せる"],[329,"substitute A for B","AをBの代わりに用いる"],[330,"suspect A of B","AにBの嫌疑をかける"],[331,"pay attention to A","Aに注意を向ける"],[332,"call for A","Aを必要とする、要求する"],[333,"let go of A","Aから手を放す"],[334,"speak out","意見を言う"],[335,"tell off A/tell A off","Aをしかる"],[336,"fall out with A","Aと仲たがいする"],[337,"be fond of A","Aが好きである"],[338,"be responsible for A","Aに対して責任がある、Aが原因である"],[339,"be ignorant of A","Aを知らない"],[340,"be free from(of) A","Aがない"],[341,"be familiar to A","Aによく知られている"],[342,"be familiar with A","Aをよく知っている"],[343,"be similar to A","Aに似ている"],[344,"be anxious for A","Aを切望する"],[345,"be sick of A(=be tired of A/be weary of A)","Aにうんざりしている"],[346,"be popular with(among) A","Aに人気がある"],[347,"be rich in A","Aに富んでいる、恵まれている"],[348,"be keen on A","Aに熱中している"],[349,"be true to A","Aに忠実である"],[350,"be short of A","Aが不足している"],[351,"be lacking in A","Aを欠いている"],[352,"be equal to A","(人、能力などが)Aに耐えられる、匹敵する"],[353,"be subject to A","Aを受けやすい、Aに従属している"],[354,"be afraid of A","Aを恐れている、心配している"],[355,"be aware of A","Aに気づいている"],[356,"be dependent on(upon) A","Aに頼る、Aしだいである"],[357,"be ashamed of A","Aを恥じている"],[358,"be conscious of A","Aに気づいている"],[359,"be jealous of A","Aをねたんでいる"],[360,"be suitable for A","Aに適している"],[361,"be acquainted with A","Aと知り合いである、Aをよく知っている"],[362,"A be confronted with B","A(人)はB(困難など)に直面する"],[363,"be absorbed in A","Aに没頭している"],[364,"be lost in A(=lose oneself in A)","Aに夢中になる、Aに没頭している"],[365,"be based on(upon) A","Aに基づいている"],[366,"be concerned about A","Aを心配する、気にする"],[367,"be opposed to A","Aに反対している"],[368,"be known to A","Aによく知られている"],[369,"be fed up with A(=be weary of A)","Aに飽き飽きしている"],[370,"be reluctant/unwilling to do","〜する事に気が進まない"],[371,"be apt to do(=tend to do/be liable to do)","〜しがちである"],[372,"be/feel free to do","自由に〜出来る"],[373,"be eager to do","〜したがっている"],[374,"be supposed to do","〜することになっている、〜してください"],[375,"be willing to do","〜する気がある、するのをいとわない"],[376,"be bound to do","必ず〜する"],[377,"right away","すぐに"],[378,"now and then","ときどき"],[379,"off and on/on and off","断続的に、不規則に"],[380,"by and large","概して、大体のところ"],[381,"as yet","今までのところ"],[382,"let alone A","Aは言うまでもなく"],[383,"upside down","逆さまに"],[384,"in vain(=to no purpose)","甲斐なく、無駄に"],[385,"so far","今まで"],[386,"be badly/poorly off","暮らし向きが悪い"],[387,"what with A and (what with) B","AやらBやらで"],[388,"more or less","多かれ少なかれ、ほとんど、およそ"],[389,"more often than not(=most of the time)","しばしば、たいてい"],[390,"next to A","ほとんどA"],[391,"once (and) for all","これを最後に、きっぱりと"],[392,"be characteristic of A","Aに特有である"],[393,"be envious of A","Aをうらやんでいる"],[394,"be guilty of A","Aの罪を犯している"],[395,"be indispensable to A","Aになくてはならない"],[396,"be peculiar to A","Aに特有である"],[397,"be preferable to A","Aよりも好ましい"],[398,"be content(ed) with A","Aに満足している"],[399,"be derived from A","Aに由来する"],[400,"be exposed to A","Aにさらされる"],[401,"be faced with A","Aに直面している"],[402,"be involved in A","Aに巻き込まれる"],[403,"be equipped with A","Aが備わっている"],[404,"be known for A","Aで知られている"],[405,"be known by A","Aでわかる"],[406,"all but A","ほとんどA"],[407,"inside out","裏返しに"],[408,"be relevant to A","Aと関係がある"],[409,"all along","初めから、ずっと"],[410,"by nature","生来、生まれながら"],[411,"in detail","詳細に"],[412,"for certain/sure","はっきりと、確かに"],[413,"on time","時間通りに"],[414,"in time (for A)","(Aに)間に合って、やがて"],[415,"by degrees","徐々に、次第に"],[416,"in private","内密に、ひそかに"],[417,"at work","仕事中で"],[418,"in person","自分で、本人自らが"],[419,"(just)in case","万一の場合に備えて"],[420,"on duty","勤務時間中で、当番で"],[421,"at large","捕まらないで"],[422,"at hand","手元に"],[423,"at ease","気楽に、くつろいで"],[424,"under consideration","考慮中で、検討中で"],[425,"in earnest","まじめに、本気で"],[426,"in common","共通の、共通に"],[427,"for sale","売り物の"],[428,"at present","現在は"],[429,"above all","とりわけ"],[430,"before long","まもなく"],[431,"(be) at home (in/with A)","(Aに)精通して(いる)"],[432,"at home","くつろいで、気楽な、祖国で、在宅して"],[433,"on end","続けて"],[434,"under way","進行中で"],[435,"without fail","必ず、きっと"],[436,"in advance","あらかじめ、前もって"],[437,"by chance","偶然に"],[438,"at length","ついに、ようやく、やっと"],[439,"for nothing","無駄に、無料で、なんの理由もなく"],[440,"on purpose","故意に、わざと"],[441,"in short","要するに、手短にいえば"],[442,"by turns","交代で、かわるがわる"],[443,"for good (and all)","永久に、これを最後に"],[444,"by mistake","誤って、間違って"],[445,"behind A's back","Aのいないところで"],[446,"in no time","すぐに、間もなく"],[447,"in a sense(=in a way)","ある意味では"],[448,"to some extent","ある程度"],[449,"in other words","言い換えれば"],[450,"behind the times","時代遅れで、時勢に遅れて"],[451,"for the present","さしあたり、当分は"],[452,"as a rule","概して、大体のところ"],[453,"(be) at a loss","途方に暮れる"],[454,"at first hand","直接に、じかに"],[455,"out of hand","手に負えない(で)"],[456,"out of order","故障して"],[457,"out of date","時代遅れで"],[458,"to the point","要領を得た"],[459,"at one's best","最高の状態で、全盛で"],[460,"by the way","ところで"],[461,"by all means","ぜひとも"],[462,"on the contrary","それどころか"],[463,"to the contrary","それと反対の"],[464,"out of reach (of A)/beyond (A's) reach","(Aの)手の届かないところに"],[465,"out of sight","視界から見えなくなって"],[466,"in A's opinion","Aの考えでは"],[467,"at all costs/at any cost","ぜひとも、どんな犠牲を払っても"],[468,"on second thought(s)","考え直してみると"],[469,"at all once","突然に"],[470,"all the same","それでも(やはり)、全く同じことだ、どうでもいい事だ"],[471,"by any chance(=by some possibility)","ひょっとして、万一にも"],[472,"on one's own","ひとりで、独力で"],[473,"second to none","誰にも劣らない"],[474,"ill at ease","落ち着かない、不安な"],[475,"in A's way","(Aの)じゃまになって"],[476,"little by little","少しずつ、徐々に"],[477,"in any case(=at any rate)","とにかく、いずれにせよ"],[478,"at A's disposal","Aの自由になる(ように)"],[479,"on the spot","即座に、直ちに"],[480,"beside/off the point/mark","要点をはずれて、要領を得ない"],[481,"on the go","忙しく働いて、活動して"],[482,"on the whole","概して、大体のところ"],[483,"wide of the mark","的外れで、要領を得ない"],[484,"for the time being","当分の間、さしあたり"],[485,"for the first time","初めて"],[486,"out of the question","論外で、考えられない"],[487,"all of a sudden","突然に"],[488,"on the other hand","他方では"],[489,"from A's point of view","Aの見地からすれば"],[490,"as a matter of fact","実際のところ"],[491,"the other way around","あべこべに、逆に"],[492,"be in need of A","Aを必要としている"],[493,"on the tip of A's tongue","のどまで出かかって(いるが思い出せない)、危うく口から出かかって"],[494,"in the long run","結局は、長い目で見れば"],[495,"from time to time","ときどき"],[496,"out of the blue","予告なしに、突然"],[497,"make good (on) A","Aを埋め合わせる"],[498,"up in the air","未決定で、未定で、空高く"],[499,"at any rate","とにかく、いずれにせよ"],[500,"at random","手当たりしだいに、無作為に"],[501,"at will","意のままに、自由に"],[502,"for ages","長い間"],[503,"in progress","進行中で"],[504,"in the way (of A)","Aのじゃまになって"],[505,"in turn","今度は"],[506,"out of place","場違いな、不適当な"],[507,"in short supply","品薄で"],[508,"at one's own risk","自分の責任で"],[509,"at short notice","急に、突然に"],[510,"be on edge","いらいらして、緊張して"],[511,"bear fruit","実を結ぶ"],[512,"in the market for A","Aを買いたいと思っている"],[513,"on the grounds of A","Aの理由で、Aを根拠に"],[514,"on the verge of A","いまにもAしそうである"],[515,"on account of A","Aの理由で"],[516,"owing to A","Aの理由で"],[517,"due to A","Aの理由で"],[518,"thanks to A","Aの理由で、Aのおかげで"],[519,"by virtue of A","Aのおかげで"],[520,"with a view to doing","〜する目的で"],[521,"for the sake of A","Aの(利益の)ために、Aを目的として"],[522,"for all A","Aにもかかわらず"],[523,"regardless of A","A(のいかん)にもかかわらず"],[524,"contrary to A","Aとは逆に、Aに反して"],[525,"as regards A","Aに関して"],[526,"as for A","Aについて言えば"],[527,"apart from A","Aは別にすると、Aはさておき"],[528,"other than A","A以外の"],[529,"(be) up to A","Aの責任で、Aをたくらんで"],[530,"in search of A","Aを探して"],[531,"in honor of A","Aに敬意を表して、Aを祝して"],[532,"for lack of A","Aの不足のために"],[533,"for fear of A/doing","Aを恐れて、〜しないように"],[534,"in return for A","Aのお返しに"],[535,"in favor of A","Aに賛成して"],[536,"in(by) comparison with A","Aと比較すると"],[537,"in terms of A","Aの点から"],[538,"in/(with) regard to A","Aに関して"],[539,"by way of A","Aを経由して、Aのつもりで"],[540,"in charge of A","Aの担当で、Aの責任を負っている"],[541,"on(in) behalf of A","Aの代理として、代表として、Aのために"],[542,"in place of A","Aの代わりに"],[543,"in (the) light of A","Aの観点から、Aを考慮して"],[544,"at the sight of A","Aを見ると"],[545,"at the expense(cost) of A","Aを犠牲にして"],[546,"at the mercy of A","Aのなすがままに"],[547,"keep from A","Aを差し控える"],[548,"recover from A","Aから回復する"],[549,"put by A","Aを取っておく、蓄える"],[550,"go about A","Aにとりかかる"],[551,"inquire after A","(第三者を通して)Aの容態、健康を尋ねる"],[552,"put down A","Aを書き留める"],[553,"get to A","Aに到着する"],[554,"attend to A","Aの世話をする、対処する"],[555,"pride oneself on A","Aを誇りに思う"],[556,"stand by","傍観する、待機する"],[557,"watch out (for A)","(Aに)気をつける、注意する"],[558,"at once","すぐに"]];
+const COLLIDE={}; "2:34;3:20,41,150,180,272,557;6:153,154;7:134,142,143;9:547;11:40,43,151,172,316,554;12:23,104,123,149,166,205,271;14:150,324,437;16:74;17:117;18:343,347,348,350,351,353,354,355,357,358,360,363,364,365,367,398,401,403;20:3,162,553;21:291,548;22:290;23:12,104,123,149,205,234;24:175;26:286,326;27:188,190,193,195;28:50,51,56,74,76,267,269,318,337,338,349,371,392,396;29:208;31:101,153,161,214;32:119;33:80,85,121,148,173,191,212,213,217,262,320,325,549;34:2;35:36,109,141,165,444;36:35,444;37:182,287,400;39:251,253,317,319;40:11,43,83,151,172,309,316,554;41:3,150,180,272,557;43:11,40,151,172,316,554;46:334;47:81;48:360;50:28,74,267,269,318,337,338,349,392,396;51:28,74;52:74;54:245,555;56:28,74,514;58:462;60:429;61:140,494;62:526;63:66,197;64:378,495;66:63,439,513,515,516,517,518;67:69;68:522,523;69:67;74:16,28,50,51,52,56,76,132,267,269,312,318,337,338,346,349,356,361,371,375,392,396,408,447,448,514;75:535;76:28,74,415;77:98,99,105,106,240,241,292,325,356,366,527;80:33,121,148,173,212,213,217,320,325,549;81:47;82:309,554;83:40,309;85:33,92,140,149,177,191,256,258,262,289,364,478;86:278;87:196;88:332,492;89:330;90:145,275,276,302;91:248;92:85,168,174,177,191,204,364,478;93:265,332;94:146,220;95:149,192,256,338;98:77,99,105,106,292,366,527;99:77,98,105,106,292,366,527;100:123,205,509;101:31,161;103:123,167;104:12,23,123,149,205,219,234;105:77,98,99,106,240,241,292,325,356,366,527;106:77,98,99,105,240,241,292,325,356,366,527;107:246,424;109:35,141,165;110:111;111:110;114:202,550;115:267;116:340;117:17;118:333;119:32;121:33,80,148,173,212,213,217,320,325,549;122:124,157,168;123:12,23,100,103,104,149,167,205;124:122,338,529,540;127:344;131:233,551;132:74;133:180,263,557;134:7,142,143;137:339,340;140:61,85,494;141:35,109,165;142:7,134,143;143:7,134,142;145:90,275,276,302;146:94,220;148:33,80,121,173,212,213,217,320,325,549;149:12,23,85,95,104,123,205,256,338;150:3,14,41,180,272,324,437,557;151:11,40,43,172,205,316,554;153:6,31,154;154:6,153;155:552;157:122,168;159:181;161:31,101,214;162:20,187,553;165:35,109,141,220;166:12,271;167:103,123;168:92,122,157,174,204,315,433;171:238;172:11,40,43,151,316,554;173:33,80,121,148,212,213,217,320,325,549;174:92,168,204,315,433;175:24;177:85,92,191,364,456,478;178:184,192,302;179:264;180:3,41,133,150,248,272,331,557;181:159;182:37,287,400;183:556;184:178,192,302;187:162,474,553;188:27,195;190:27,193,194,199,509;191:33,85,92,177,262,289,364,478;192:95,178,184,302;193:27,190;194:190,199,235;195:27,188;196:87;197:63;199:190,194;201:265,497;202:114,335,550;203:340,533;204:92,168,174,315,433;205:12,23,100,104,123,149,151,219,293;207:288;208:29;212:33,80,121,148,173,213,217,320,325,549;213:33,80,121,148,173,212,217,320,325,549;214:31,161;217:33,80,121,148,173,212,213,320,325,549;219:104,205,293;220:94,146,165,414;221:541;223:237,240;228:229;229:228;233:131,551;234:23,104;235:194;237:223,531;238:171;240:77,105,106,223,241,325,356;241:77,105,106,240,325,356;245:54,555;246:107,424,544;248:91,180,557;249:340,480,483;251:39,253,317,319;253:39,251,317,319;256:85,95,149,290,338;258:85;262:33,85,191,289;263:133,360,374;264:179;265:93,201,497;267:28,50,74,115,269,318,337,338,349,392,396;268:297;269:28,50,74,267,318,337,338,349,392,396,447;270:296,413,420;271:12,166;272:3,41,150,180,340,557;275:90,145,276,543;276:90,145,275,543;278:86;286:26,326;287:37,182,400;288:207,469,487,496,509;289:85,191,262,360;290:22,256;291:21;292:77,98,99,105,106,295,366,527;293:205,219;295:292;296:270,413,420;297:268;299:418;302:90,145,178,184,192;305:306;306:305;307:468;309:40,82,83;312:74;315:168,174,204;316:11,40,43,151,172,554;317:39,251,253,319;318:28,50,74,267,269,337,338,349,392,396;319:39,251,253,317;320:33,80,121,148,173,212,213,217,325,549;324:14,150,437;325:33,77,80,105,106,121,148,173,212,213,217,240,241,320,356,549;326:26,286;329:542;330:89;331:180,557;332:88,93,492;333:118;334:46;335:202;337:28,50,74,267,269,318,338,349,392,396;338:28,50,74,95,124,149,256,267,269,318,337,346,349,392,396,408,508,529,540;339:137,340,421;340:116,137,203,249,272,339,370,375,395,421,445,455,464,473,474,480,483,486,533;341:342,347,354,361,368,404;342:341,361,368,373,403;343:18,347,348,350,351,353,354,355,357,358,360,363,364,365,367,398,401,403;344:127;345:348,350,353,354,360,363,364,367,398,401;346:74,338,375,408;347:18,341,343,354,359,368,393,404;348:18,343,345,350,353,354,360,363,364,367,369,394,398,401,492;349:28,50,74,267,269,318,337,338,392,396;350:18,343,345,348,353,354,360,363,364,367,369,394,398,401,492,532;351:18,343,354,355,357,358,360,365,389;353:18,343,345,348,350,354,360,363,364,367,369,394,398,401,492;354:18,341,343,345,347,348,350,351,353,357,360,363,364,366,367,368,369,394,398,401,404,474,492,533;355:18,343,351,358,365,389;356:74,77,105,106,240,241,325,361;357:18,343,351,354,360;358:18,343,351,355,365,389;359:347,393;360:18,48,263,289,343,345,348,350,351,353,354,357,363,364,367,369,394,398,401,492;361:74,341,342,356,368,373,403;362:401;363:18,343,345,348,350,353,354,360,364,367,369,394,398,401,492;364:18,85,92,177,191,343,345,348,350,353,354,360,363,367,369,394,398,401,478,492;365:18,343,351,355,358,389;366:77,98,99,105,106,292,354,474,527;367:18,343,345,348,350,353,354,360,363,364,369,394,398,401,463,492;368:341,342,347,354,361,404;369:348,350,353,354,360,363,364,367,394,398,401,492;370:340;371:28,74;372:399,478,501;373:342,361,403;374:263;375:74,340,346;376:435;377:446,479,558;378:64,495;380:381,452,482,490,524,525,530,531,538;381:380,385,452,482,490;384:439;385:381;388:390,406;389:351,355,358,365;390:388,406;391:443;392:28,50,74,267,269,318,337,338,349,396;393:347,359;394:348,350,353,354,360,363,364,367,369,398,401,492;395:340;396:28,50,74,267,269,318,337,338,349,392;398:18,343,345,348,350,353,354,360,363,364,367,369,394,401,492;399:372;400:37,182,287;401:18,343,345,348,350,353,354,360,362,363,364,367,369,394,398,492;403:18,342,343,361,373,540;404:341,347,354,368;406:388,390;407:534;408:74,338,346;409:435,438;412:454;413:270,296;414:220;415:76,476;418:299,508;419:471;420:270,296;421:339,340;423:432;424:107,246,543;429:60;430:446;432:423;433:168,174,204;434:503;435:376,409,438;437:14,150,324,469,487,509;438:409,435;439:66,384,513,515,516,517,518;443:391;444:35,36;445:340,460,464;446:377,430,479,558;447:74,269;448:74;450:457;451:484;452:380,381,482,490,524,525,530,531,538;454:412;455:340;456:177;457:450;458:480,483;460:445;461:467;462:58;463:367;464:340,445;467:461,545;468:307;469:288,437,487,496,509;471:419;473:340;474:187,340,354,366;475:504;476:415;477:499;478:85,92,177,191,364,372,501;479:377,446,558;480:249,340,458,483;482:380,381,452,490,524,525,530,531,538;483:249,340,458,480;484:451;486:340;487:288,437,469,496,509;490:380,381,452,482;491:524;492:88,332,348,350,353,354,360,363,364,367,369,394,398,401;494:61,140;495:64,378;496:288,469,487,509;497:201,265;499:477;501:372,478;503:434;504:475;508:338,418,529;509:100,190,288,437,469,487,496;513:66,439,515,516,517,518;514:56,74;515:66,439,513,516,517,518;516:66,439,513,515,517,518;517:66,439,513,515,516,518;518:66,439,513,515,516,517,519;519:518;520:521,532,541;521:520,532,541;522:68,523;523:68,522;524:380,452,482,491,525,530,531,538;525:380,452,482,524,530,531,538;526:62;527:77,98,99,105,106,292,366,536;529:124,338,508,540;530:380,452,482,524,525,531,538;531:237,380,452,482,524,525,530,538;532:350,520,521,541;533:203,340,354;534:407;535:75;536:527;537:543;538:380,452,482,524,525,530,531;540:124,338,403,529;541:221,520,521,532;542:329;543:275,276,424,537;544:246;545:467;547:9;548:21;549:33,80,121,148,173,212,213,217,320,325;550:114,202;551:131,233;552:155;553:20,162,187;554:11,40,43,82,151,172,316;555:54,245;556:183;557:3,41,133,150,180,248,272,331;558:377,446,479".split(";").filter(Boolean).forEach(s=>{const i=s.indexOf(":");COLLIDE[s.slice(0,i)]=new Set(s.slice(i+1).split(",").map(Number))});
+const $=id=>document.getElementById(id);
+let pool=[],idx=0,score=0,total=0,cur=null,curDir='ej',curFmt='choice',answered=false,rangeMode='number',statMode='all';
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function loadProg(){try{return JSON.parse(localStorage.getItem('nekusute558')||'{}')}catch(e){return{}}}
+let prog=loadProg();
+for(const k of['choice','free']){prog[k]=prog[k]||{ok:0,ng:0,learned:{}};prog[k].missed=prog[k].missed||{};prog[k].history=prog[k].history||[]}
+function saveProg(){try{localStorage.setItem('nekusute558',JSON.stringify(prog))}catch(e){}}
+function statData(mode){
+  if(mode!=='all')return prog[mode];
+  const learned={},missed={};
+  for(const k of['choice','free']){Object.assign(learned,prog[k].learned);Object.assign(missed,prog[k].missed)}
+  for(const n in learned)delete missed[n];
+  const hist=[...prog.choice.history,...prog.free.history].sort((a,b)=>a[0]-b[0]).slice(-30);
+  return{ok:prog.choice.ok+prog.free.ok,ng:prog.choice.ng+prog.free.ng,learned,missed,history:hist};
+}
+function showProg(){
+  const d=statData(statMode),learned=Object.keys(d.learned).length,missed=Object.keys(d.missed).filter(n=>!d.learned[n]).length;
+  const unlearned=558-learned-missed,tot=d.ok+d.ng,acc=tot?Math.round(d.ok/tot*100):null;
+  $('ring-pct').textContent=acc===null?'-%':acc+'%';
+  $('ring-fg').style.strokeDashoffset=264-(acc===null?0:264*acc/100);
+  $('stat-legend').innerHTML='<span class="dot" style="background:#16a34a"></span>覚えた <b>'+learned+'</b>語<br>'
+    +'<span class="dot" style="background:#f59e0b"></span>間違えたまま <b>'+missed+'</b>語<br>'
+    +'<span class="dot" style="background:#cbd5e1"></span>未学習 <b>'+unlearned+'</b>語<br>'
+    +'正解 <b>'+d.ok+'</b> ・ 不正解 <b>'+d.ng+'</b>';
+  $('stack').innerHTML='<i style="background:#16a34a;width:'+(learned/5.58)+'%"></i><i style="background:#f59e0b;width:'+(missed/5.58)+'%"></i>';
+  let html='';
+  for(let s=1;s<=558;s+=100){const e=Math.min(s+99,558),ws=WORDS.filter(w=>w[0]>=s&&w[0]<=e),size=ws.length;let l=0,m=0;
+    for(const w of ws){if(d.learned[w[0]])l++;else if(d.missed[w[0]])m++}
+    html+='<button class="secrow" onclick="pickRange('+s+','+e+')"><span class="seclabel">'+s+'〜'+e+'</span>'
+      +'<span class="secbar"><i style="background:#16a34a;width:'+(l/size*100)+'%"></i><i style="background:#f59e0b;width:'+(m/size*100)+'%"></i></span>'
+      +'<span>'+l+'/'+size+'</span></button>'}
+  $('secbars').innerHTML=html;
+  const hist=(d.history||[]).slice(-30);
+  $('trend').innerHTML=hist.length?hist.map(h=>h[1]?'<span class="o">○</span>':'<span class="x">×</span>').join(''):'<span class="hint">まだ記録がありません</span>';
+  updatePoolInfo();
+}
+function pickRange(s,e){setMode('number');$('from').value=s;$('to').value=e;updatePoolInfo();window.scrollTo({top:0,behavior:'smooth'})}
+function currentPool(){
+  if(rangeMode==='number'){const f=+$('from').value||1,t=+$('to').value||558;
+    return{words:WORDS.filter(w=>w[0]>=Math.min(f,t)&&w[0]<=Math.max(f,t)),error:null}}
+  const missed=new Set();
+  for(const k of['choice','free'])for(const n in prog[k].missed)if(!prog[k].learned[n])missed.add(+n);
+  return{words:WORDS.filter(w=>missed.has(w[0])),error:null};
+}
+function updatePoolInfo(){const p=currentPool();
+  $('range-err').textContent=p.error||'';
+  $('poolinfo').innerHTML=p.error?'':'対象 <b>'+p.words.length+'</b>語';
+  return p;
+}
+function setMode(mode){rangeMode=mode;
+  document.querySelectorAll('#range-tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  for(const m of['number','wrong'])$('pane-'+m).style.display=m===mode?'block':'none';
+  updatePoolInfo();
+}
+document.querySelectorAll('#range-tabs .tab').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+document.querySelectorAll('#stat-tabs .tab').forEach(b=>b.onclick=()=>{statMode=b.dataset.stat;
+  document.querySelectorAll('#stat-tabs .tab').forEach(x=>x.classList.toggle('on',x===b));showProg()});
+for(const id of['from','to'])$(id).addEventListener('input',updatePoolInfo);
+function start(){const p=updatePoolInfo();if(p.error||!p.words.length){if(!p.error)$('range-err').textContent='対象の熟語がありません';return}
+  pool=$('order').value==='seq'?[...p.words].sort((a,b)=>a[0]-b[0]):shuffle([...p.words]);
+  const c=parseInt($('count').value,10);if(c>0)pool=pool.slice(0,c);
+  idx=0;score=0;total=0;$('prev').className='';$('prev').innerHTML='';
+  $('quiz').style.display='block';next();$('quiz').scrollIntoView({behavior:'smooth',block:'start'})}
+function next(){answered=false;const msg=$('msg');msg.className='';msg.innerHTML='';$('prev').style.display='';
+  if(idx>=pool.length){$('word').textContent='終了';$('word').className='';$('qtag').textContent='結果';$('qcount').textContent='';$('qfill').style.width='100%';
+    $('area').innerHTML='<div style="text-align:center"><button class="btn btn-primary" onclick="start()">もう一度</button></div>';upd();return}
+  cur=pool[idx++];const d=$('dir').value;curDir=d==='mix'?(Math.random()<.5?'ej':'je'):d;
+  const fm=$('fmt').value;curFmt=fm==='mix'?(Math.random()<.5?'choice':'free'):fm;
+  $('qtag').textContent=(curDir==='ej'?'英→日':'日→英')+' ・ '+(curFmt==='choice'?'4択':'記述')+' ・ No.'+cur[0];
+  $('qcount').textContent=idx+' / '+pool.length+'問目';
+  $('qfill').style.width=((idx-1)/pool.length*100)+'%';
+  const w=$('word');w.textContent=curDir==='ej'?cur[1]:cur[2];w.className=curDir==='ej'?'':'jp';upd();
+  if(curFmt==='choice'){
+    const banned=COLLIDE[cur[0]]||new Set();
+    const usable=x=>x[0]!==cur[0]&&!banned.has(x[0]);
+    let others=shuffle(pool.filter(usable)).slice(0,3);
+    if(others.length<3)others=others.concat(shuffle(WORDS.filter(x=>usable(x)&&!others.includes(x))).slice(0,3-others.length));
+    const opts=shuffle([cur,...others]);
+    $('area').innerHTML=opts.map(o=>'<button class="opt" onclick="ansChoice(this,'+o[0]+')">'+(curDir==='ej'?o[2]:o[1])+'</button>').join('');
+  }else{
+    $('area').innerHTML=freeHtml('');
+    bindFree();
+  }}
+function freeHtml(v){return '<div class="free-row"><input id="ans" autocomplete="off" placeholder="答えを入力"><button class="btn btn-primary" onclick="ansFree()">回答</button><button class="btn btn-ghost" onclick="ansFree(true)">わからない</button></div><div class="hint"><kbd>Enter</kbd> 回答（空欄なら「わからない」）　<kbd>Esc</kbd> わからない</div>'}
+function bindFree(v){const inp=$('ans');if(v)inp.value=v;inp.focus();
+  inp.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter')ansFree();if(e.key==='Escape')ansFree(true)}}
+function upd(){$('score').textContent=total?('今回 正解 '+score+' / '+total+'（残り '+(pool.length-idx)+'問）'):''}
+function judge(ok){if(answered)return;answered=true;total++;if(ok)score++;
+  const pr=prog[curFmt];
+  if(ok){pr.ok++;pr.learned[cur[0]]=1;delete pr.missed[cur[0]]}
+  else{pr.ng++;delete pr.learned[cur[0]];pr.missed[cur[0]]=1}
+  pr.history.push([Date.now(),ok?1:0]);if(pr.history.length>200)pr.history=pr.history.slice(-200);
+  saveProg();showProg();upd();
+  $('qfill').style.width=(idx/pool.length*100)+'%';
+  const prevHtml='<span class="label">前回の問題</span><br><span class="verdict">'+(ok?'○ 正解':'× 不正解')+'</span>　<b>'+cur[0]+'. '+cur[1]+'</b> = '+cur[2];
+  const msg=$('msg');msg.className=ok?'ok':'ng';
+  msg.innerHTML=prevHtml+'<br><button class="btn btn-primary" onclick="next()" id="nx">次へ (Enter)</button>';
+  const pv=$('prev');pv.className=ok?'ok':'ng';pv.innerHTML=prevHtml;pv.style.display='none';
+  $('nx').focus()}
+function ansChoice(btn,n){if(answered)return;const ok=n===cur[0];
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);btn.classList.add(ok?'ok':'ng');
+  if(!ok)document.querySelectorAll('.opt').forEach(b=>{if(b.textContent===(curDir==='ej'?cur[2]:cur[1]))b.classList.add('ok')});
+  judge(ok)}
+function norm(s){return s.trim().toLowerCase().replace(/[\s　]/g,'').replace(/[。．.、,]/g,'')}
+function exactOk(v){if(!v)return false;
+  if(curDir==='je'){
+    const variants=new Set();
+    const add=s=>{s=s.trim();if(!s)return;variants.add(norm(s));variants.add(norm(s.replace(/\(.*?\)/g,'')));variants.add(norm(s.replace(/[()]/g,'')))};
+    for(const part of cur[1].split('/')){
+      add(part);
+      const m=part.match(/\(=([^)]*)\)/);if(m)add(m[1]);
+      add(part.replace(/\(=.*?\)/g,''));
+    }
+    return variants.has(norm(v));
+  }
+  const clean=cur[2].replace(/（.*?）/g,'').replace(/\(.*?\)/g,'');
+  const parts=[cur[2],clean,...clean.split(/[；;、・]/)].map(p=>norm(p));
+  return parts.includes(norm(v))}
+function getKey(){try{return localStorage.getItem('gemini_key')||''}catch(e){return ''}}
+function keyStatus(){$('key-status').textContent=getKey()?'APIキー設定済み：AI採点ON':'APIキー未設定：完全一致判定'}
+function saveKey(){const v=$('apikey').value.trim();if(!v)return;try{localStorage.setItem('gemini_key',v)}catch(e){}$('apikey').value='';keyStatus()}
+function clearKey(){try{localStorage.removeItem('gemini_key')}catch(e){}$('apikey').value='';keyStatus()}
+let gradingGen=0;
+async function aiGrade(answer){
+  const key=getKey();if(!key)return null;const gen=++gradingGen;
+  const prompt='英語熟語クイズの採点です。熟語「'+cur[1]+'」の正しい意味は「'+cur[2]+'」です。'+(curDir==='ej'?'学習者は日本語の意味を答えました。回答「'+answer+'」が正しいかどうかを、意味と品詞の両方で判定してください。品詞まで含めて判定し、正しい意味が動詞（例:「延期する」）なのに名詞形（例:「延期」）で答えた場合や、その逆、形容詞を名詞で答えた場合など、品詞が違う回答は不正解とします。':'学習者は意味から英語の熟語を答えました。回答「'+answer+'」がこの熟語として正しいかどうかを判定してください。語順の違い（put A off / put off A のような表記ゆれ）や大文字小文字の違いだけなら正解とし、別の熟語や品詞の違う形は不正解とします。')+'表記ゆれや同品詞の言い換えは正解とします。JSONで {"correct": true/false, "reason": "短い理由"} のみを返してください。';
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}})});
+      if(gen!==gradingGen)return 'cancelled';
+      if(res.status===503||res.status===429||res.status>=500){await new Promise(r=>setTimeout(r,1200*(attempt+1)));continue}
+      if(!res.ok)return null;
+      const data=await res.json();
+      const text=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||'';
+      return !!JSON.parse(text).correct;
+    }catch(e){if(gen!==gradingGen)return 'cancelled';await new Promise(r=>setTimeout(r,1200*(attempt+1)))}
+  }
+  return null;
+}
+async function ansFree(dontKnow){
+  if(answered)return;const v=dontKnow?'':$('ans').value;
+  if(exactOk(v)||!v||!getKey()){judge(exactOk(v));return}
+  const area=$('area');
+  area.innerHTML='<div class="hint">AI採点中…</div><button class="btn btn-ghost" id="stop-grade">■ 採点を止めて入力に戻る (Esc)</button>';
+  const stop=()=>{gradingGen++;document.removeEventListener('keydown',escHandler);area.innerHTML=freeHtml(v);bindFree(v)};
+  const escHandler=e=>{if(e.key==='Escape'&&!e.isComposing)stop()};
+  $('stop-grade').onclick=stop;document.addEventListener('keydown',escHandler);
+  const result=await aiGrade(v);
+  document.removeEventListener('keydown',escHandler);
+  if(result==='cancelled')return;
+  judge(result===true);
+}
+document.onkeydown=e=>{if(answered&&e.key==='Enter'&&!e.isComposing)next()};
+keyStatus();showProg();
+</script>
+</body>
+</html>
