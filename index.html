@@ -29,6 +29,11 @@ a.card:hover{transform:translateY(-4px);box-shadow:0 24px 48px rgba(0,0,0,.5),0 
 .thumb i{font-style:normal;font-size:14px;color:#cfe6f5;letter-spacing:.15em}
 .card h2{margin:14px 0 6px;font-size:22px}
 .card span{color:#5a6a8a;font-size:14px;line-height:1.6}
+.zone{margin:26px auto 0;max-width:660px;text-align:left;border:1px solid rgba(165,200,255,.28);border-radius:20px;padding:18px 18px 20px;background:rgba(10,20,48,.45);backdrop-filter:blur(6px)}
+.zone h3{margin:0 0 4px;font-size:17px;letter-spacing:.18em;color:#e8eefc}
+.zone h3::after{content:"";display:block;width:40px;height:2px;margin-top:8px;border-radius:2px;background:linear-gradient(90deg,#d97706,transparent)}
+.zone .grid{margin-top:16px}
+[hidden]{display:none!important}
 </style></head><body><main>
 <h1>oyrar.loc.cc</h1>
 <div><a class=apikey-banner href="apikey.html">鍵 APIキーの作り方（AI採点に必要・初めての人向け）</a></div>
@@ -36,20 +41,10 @@ a.card:hover{transform:translateY(-4px);box-shadow:0 24px 48px rgba(0,0,0,.5),0 
 <button type=button data-tab=game role=tab>ゲーム</button>
 <button type=button data-tab=study role=tab>学習</button>
 </div>
-<div class=grid>
-<a class=card data-cat=study href="target.html"><img src="preview-target.png" alt="ターゲット1900のプレイ画面"><h2>ターゲット1900</h2><span>英単語クイズ<br>Section・品詞・間違えた単語</span></a>
-<a class=card data-cat=game href="2048.html"><img src="preview-2048.png" alt="2048のプレイ画面"><h2>2048</h2><span>数字を合わせて<br>2048タイルを目指す</span></a>
-<a class=card data-cat=game href="tetris.html"><img src="preview-tetris.png" alt="テトリスのプレイ画面"><h2>テトリス</h2><span>ブロックを積んで<br>列を消そう</span></a>
-<a class=card data-cat=game href="minesweeper.html"><img src="preview-minesweeper.svg" alt="マインスイーパーのプレイ画面"><h2>マインスイーパー</h2><span>地雷を避けて<br>全マス開けよう</span></a>
-<a class=card data-cat=game href="tsume.html"><div class=thumb style="background:linear-gradient(150deg,#5b3a1e,#92600f)"><b>詰</b><i>3手〜11手</i></div><h2>ランダム詰将棋</h2><span>手数を選んで<br>ランダム出題・盤面で解ける</span></a>
-<a class=card data-cat=study href="kobun.html"><div class=thumb style="background:linear-gradient(150deg,#3b2f63,#7c3a2d)"><b>あはれ</b><i>古文単語384</i></div><h2>古文単語384</h2><span>古文単語クイズ<br>番号・品詞・間違えた単語</span></a>
-<a class=card data-cat=study href="wayaku.html"><div class=thumb style="background:linear-gradient(150deg,#14532d,#1f6f8b)"><b>訳</b><i>英文和訳2000</i></div><h2>英文和訳トレーニング</h2><span>一文1000問＋長文1000本を和訳して<br>AI採点・添削（10点満点）</span></a>
-<a class=card data-cat=study href="kobun-dokkai.html"><div class=thumb style="background:linear-gradient(150deg,#5b2333,#92600f)"><b>読</b><i>古文読解100</i></div><h2>古文読解トレーニング</h2><span>古典の名場面100問を現代語訳して<br>AI採点・添削（10点満点）</span></a>
-<a class=card data-cat=study href="math.html"><div class=thumb><b>∑ ∫ √</b><i>ランダム出題</i></div><h2>数学問題</h2><span>ワンクリックで1問<br>数Ⅰ・Ⅱ・Ａ・Ｂ・<span style="white-space:nowrap">共通テスト</span></span></a>
-</div></main>
+<div class=grid id=game-grid><a class=card data-cat=game href="2048.html"><img src="preview-2048.png" alt="2048のプレイ画面"><h2>2048</h2><span>数字を合わせて<br>2048タイルを目指す</span></a><a class=card data-cat=game href="tetris.html"><img src="preview-tetris.png" alt="テトリスのプレイ画面"><h2>テトリス</h2><span>ブロックを積んで<br>列を消そう</span></a><a class=card data-cat=game href="minesweeper.html"><img src="preview-minesweeper.svg" alt="マインスイーパーのプレイ画面"><h2>マインスイーパー</h2><span>地雷を避けて<br>全マス開けよう</span></a><a class=card data-cat=game href="tsume.html"><div class=thumb style="background:linear-gradient(150deg,#5b3a1e,#92600f)"><b>詰</b><i>3手〜11手</i></div><h2>ランダム詰将棋</h2><span>手数を選んで<br>ランダム出題・盤面で解ける</span></a></div><div id=study-zones><section class=zone><h3>英語</h3><div class=grid><a class=card data-cat=study href="target.html"><img src="preview-target.png" alt="ターゲット1900のプレイ画面"><h2>ターゲット1900</h2><span>英単語クイズ<br>Section・品詞・間違えた単語</span></a><a class=card data-cat=study href="wayaku.html"><div class=thumb style="background:linear-gradient(150deg,#14532d,#1f6f8b)"><b>訳</b><i>英文和訳2000</i></div><h2>英文和訳トレーニング</h2><span>一文1000問＋長文1000本を和訳して<br>AI採点・添削（10点満点）</span></a></div></section><section class=zone><h3>国語</h3><div class=grid><a class=card data-cat=study href="kobun.html"><div class=thumb style="background:linear-gradient(150deg,#3b2f63,#7c3a2d)"><b>あはれ</b><i>古文単語384</i></div><h2>古文単語384</h2><span>古文単語クイズ<br>番号・品詞・間違えた単語</span></a><a class=card data-cat=study href="kobun-dokkai.html"><div class=thumb style="background:linear-gradient(150deg,#5b2333,#92600f)"><b>読</b><i>古文読解100</i></div><h2>古文読解トレーニング</h2><span>古典の名場面100問を現代語訳して<br>AI採点・添削（10点満点）</span></a></div></section><section class=zone><h3>数学</h3><div class=grid><a class=card data-cat=study href="math.html"><div class=thumb><b>∑ ∫ √</b><i>ランダム出題</i></div><h2>数学問題</h2><span>ワンクリックで1問<br>数Ⅰ・Ⅱ・Ａ・Ｂ・<span style="white-space:nowrap">共通テスト</span></span></a></div></section></div></main>
 <script>
-const btns=[...document.querySelectorAll('[data-tab]')],cards=[...document.querySelectorAll('[data-cat]')];
-function show(t){btns.forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});cards.forEach(c=>c.hidden=c.dataset.cat!==t);try{localStorage.tab=t}catch(e){}}
+const btns=[...document.querySelectorAll('[data-tab]')];
+function show(t){btns.forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});document.getElementById('game-grid').hidden=t!=='game';document.getElementById('study-zones').hidden=t!=='study';try{localStorage.tab=t}catch(e){}}
 btns.forEach(b=>b.onclick=()=>show(b.dataset.tab));
 let t='game';try{if(localStorage.tab==='study')t='study'}catch(e){}
 show(t);
