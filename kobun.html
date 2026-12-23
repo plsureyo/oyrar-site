@@ -128,7 +128,7 @@ footer{text-align:center;color:#94a3b8;font-size:.8em;margin-top:1.4em}
 
 <section class="card">
   <div class="progress-head"><span class="title">AI採点（任意）</span><span class="note" id="key-status">APIキー未設定：完全一致判定</span></div>
-  <p class="hint">自分のGemini APIキーを入れると、自由入力の回答をAIが意味と品詞で採点します。キーはこのブラウザ内にだけ保存され、Gemini API以外には送信されません。Google AI StudioでキーにHTTPリファラー制限（oyrar.loc.cc のみ許可）をかけると、漏れても他サイトで使えません。</p>
+  <p class="hint">自分のGemini APIキーを入れると、自由入力の回答をAIが意味と品詞で採点します。キーはこのブラウザ内にだけ保存され、Gemini API以外には送信されません。Google AI StudioでキーにHTTPリファラー制限（oyrar.loc.cc のみ許可）をかけると、漏れても他サイトで使えません。 <a href="apikey.html">APIキーの作り方はこちら</a></p>
   <div class="free-row"><input id="apikey" type="password" autocomplete="off" placeholder="Gemini APIキー" style="flex:1;min-width:180px;font:inherit;padding:.65em .8em;border:1.5px solid var(--line);border-radius:12px;background:#f8fafc">
   <button class="btn btn-primary" onclick="saveKey()">保存</button>
   <button class="btn btn-ghost" onclick="clearKey()">削除</button></div>
