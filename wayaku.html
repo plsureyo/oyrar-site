@@ -51,6 +51,19 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 h3{margin:.2em 0 .8em;font-size:1em}
 footer{text-align:center;color:#94a3b8;font-size:.82em;line-height:1.7;margin-top:1em}
 a{color:#93c5fd}
+.memo-zone{margin-top:1.1em;border-top:1px dashed var(--line);padding-top:1em}
+.memo-zone h4{margin:0 0 .5em;font-size:.95em}
+.memo-row{display:flex;gap:.5em;flex-wrap:wrap}
+.memo-row input[type=text]{flex:1 1 8em;min-width:0}
+.memo-row .btn{padding:.55em 1.1em}
+.memo-list{list-style:none;margin:.6em 0 0;padding:0;display:flex;flex-direction:column;gap:.5em;max-height:22em;overflow:auto}
+.memo-list li{background:#f8fafc;border:1.5px solid var(--line);border-radius:12px;padding:.55em .7em;display:flex;gap:.5em;align-items:flex-start}
+.memo-list .w{font-weight:800;word-break:break-word}
+.memo-list .m{color:var(--sub);font-size:.88em;line-height:1.5;word-break:break-word}
+.memo-list .meta{color:#94a3b8;font-size:.74em;margin-top:.15em}
+.memo-list .del{margin-left:auto;flex:none;border:none;background:#fee2e2;color:#b91c1c;border-radius:8px;cursor:pointer;font:inherit;font-size:.8em;padding:.25em .6em;font-weight:700}
+.memo-actions{display:flex;gap:.5em;flex-wrap:wrap;margin-top:.7em}
+.memo-actions .btn{padding:.5em 1em;font-size:.88em}
 </style></head><body>
 <header><span class="badge">ENGLISH → JAPANESE</span>
 <h1>英文和訳トレーニング<span class="num">2000</span></h1>
@@ -87,6 +100,15 @@ a{color:#93c5fd}
 <button class="btn btn-ghost" id="next" style="display:none">次の問題</button>
 </div>
 <div class="result" id="result"></div>
+<div class="memo-zone">
+<h4>わからなかった単語メモ</h4>
+<div class="memo-row">
+<input type="text" id="memo-word" placeholder="単語・熟語（例: reluctant）" autocomplete="off">
+<input type="text" id="memo-meaning" placeholder="意味メモ（任意）" autocomplete="off">
+<button class="btn btn-primary" id="memo-add" type="button">追加</button>
+</div>
+<div class="hint" id="memo-context">追加すると右（スマホでは下）の一覧に保存され、後で見返せます。</div>
+</div>
 </div>
 </div>
 <div class="side">
@@ -98,6 +120,15 @@ a{color:#93c5fd}
 </div>
 <div class="hint" id="st-cat"></div>
 <button class="btn btn-ghost" id="reset-stats" style="margin-top:.7em">成績をリセット</button>
+</div>
+<div class="card"><h3>わからなかった単語 <span id="memo-count" style="color:var(--sub);font-size:.85em"></span></h3>
+<ul class="memo-list" id="memo-list"></ul>
+<div class="hint" id="memo-empty">まだメモがありません。問題画面の「わからなかった単語メモ」から追加できます。</div>
+<div class="memo-actions">
+<button class="btn btn-ghost" id="memo-copy" type="button">テキストをコピー</button>
+<button class="btn btn-ghost" id="memo-clear" type="button">全消去</button>
+</div>
+<div class="hint" id="memo-status"></div>
 </div>
 <div class="card"><h3>Gemini APIキー</h3>
 <div class="field"><div class="row"><input type="password" id="apikey" placeholder="APIキーを貼り付け">
@@ -131,7 +162,7 @@ function show(){cur=queue[pos];graded=false;
  $('qbar').style.width=(pos/queue.length*100)+'%';
  $('en').textContent=cur.en;$('ans').value='';$('ans').disabled=false;$('ans').style.display='block';$('ans').style.minHeight=(cur.c==='長文エッセイ'?'13em':'6.5em');
  $('result').style.display='none';$('result').innerHTML='';
- $('grade').disabled=false;$('grade').style.display='';$('showmodel').disabled=false;$('showmodel').style.display='';$('next').style.display='none';$('ans').focus();}
+ $('grade').disabled=false;$('grade').style.display='';$('showmodel').disabled=false;$('showmodel').style.display='';$('next').style.display='none';$('memo-context').textContent='No.'+cur.n+' の問題として保存されます。追加すると右（スマホでは下）の一覧で後から見返せます。';$('ans').focus();}
 $('next').onclick=()=>{pos++;if(pos>=queue.length){$('en').textContent='おつかれさま。全問終了です。';$('qtag').textContent='完了';$('qpos').textContent=queue.length+' / '+queue.length+'問';$('qbar').style.width='100%';$('ans').style.display='none';$('grade').style.display='none';$('showmodel').style.display='none';$('next').style.display='none';$('result').style.display='none';return}show();};
 function modelHtml(){return '<div class="model"><b>模範訳</b><br>'+cur.ja+'<div class="point">ポイント: '+cur.p+'</div></div>'}
 $('showmodel').onclick=()=>{const r=$('result');r.style.display='block';r.innerHTML=modelHtml();$('next').style.display='inline-block';if(!graded)$('grade').disabled=true;};
@@ -188,4 +219,40 @@ $('grade').onclick=async()=>{
  }
  $('grade').disabled=false;$('showmodel').disabled=false;$('next').style.display='inline-block';
 };
+
+// word memos
+const MEMO_KEY='wayaku_word_memos';
+function loadMemos(){try{const a=JSON.parse(localStorage.getItem(MEMO_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function saveMemos(a){try{localStorage.setItem(MEMO_KEY,JSON.stringify(a))}catch(e){}}
+function fmtDate(iso){const d=new Date(iso);if(isNaN(d))return'';const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
+function renderMemos(){const a=loadMemos();const ul=$('memo-list');ul.innerHTML='';
+ $('memo-count').textContent=a.length?'（'+a.length+'件）':'';
+ $('memo-empty').style.display=a.length?'none':'block';
+ a.forEach((m,i)=>{const li=document.createElement('li');
+  const box=document.createElement('div');
+  const w=document.createElement('div');w.className='w';w.textContent=m.word;box.appendChild(w);
+  if(m.meaning){const mm=document.createElement('div');mm.className='m';mm.textContent=m.meaning;box.appendChild(mm);}
+  const meta=document.createElement('div');meta.className='meta';
+  meta.textContent=[m.qn?'No.'+m.qn:'',m.cat||'',fmtDate(m.date)].filter(Boolean).join(' ・ ');
+  box.appendChild(meta);li.appendChild(box);
+  const del=document.createElement('button');del.className='del';del.type='button';del.textContent='削除';
+  del.onclick=()=>{const b=loadMemos();b.splice(i,1);saveMemos(b);renderMemos();};
+  li.appendChild(del);ul.appendChild(li);});}
+function addMemo(){const word=$('memo-word').value.trim();if(!word){$('memo-word').focus();return}
+ const a=loadMemos();
+ a.unshift({word:word,meaning:$('memo-meaning').value.trim(),date:new Date().toISOString(),qn:cur?cur.n:null,cat:cur?cur.c:''});
+ saveMemos(a);renderMemos();
+ $('memo-word').value='';$('memo-meaning').value='';$('memo-word').focus();
+ $('memo-status').textContent='「'+word+'」を保存しました。';}
+$('memo-add').onclick=addMemo;
+['memo-word','memo-meaning'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addMemo();}}));
+$('memo-clear').onclick=()=>{if(!loadMemos().length)return;if(!confirm('単語メモをすべて消去しますか？'))return;saveMemos([]);renderMemos();$('memo-status').textContent='全消去しました。';};
+$('memo-copy').onclick=async()=>{const a=loadMemos();if(!a.length){$('memo-status').textContent='メモがありません。';return}
+ const text=a.map(m=>m.word+(m.meaning?' — '+m.meaning:'')+(m.qn?'（No.'+m.qn+'）':'')).join('\n');
+ try{await navigator.clipboard.writeText(text);$('memo-status').textContent=a.length+'件をコピーしました。';}
+ catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');$('memo-status').textContent=a.length+'件をコピーしました。';}
+  catch(e2){$('memo-status').textContent='コピーに失敗しました。';}
+  ta.remove();}};
+renderMemos();
 </script></body></html>
