@@ -131,10 +131,10 @@ function show(){cur=queue[pos];graded=false;
  $('qbar').style.width=(pos/queue.length*100)+'%';
  $('en').textContent=cur.en;$('ans').value='';$('ans').disabled=false;$('ans').style.display='block';$('ans').style.minHeight=(cur.c==='長文エッセイ'?'13em':'6.5em');
  $('result').style.display='none';$('result').innerHTML='';
- $('grade').disabled=false;$('grade').style.display='';$('showmodel').style.display='';$('next').style.display='none';$('ans').focus();}
+ $('grade').disabled=false;$('grade').style.display='';$('showmodel').disabled=false;$('showmodel').style.display='';$('next').style.display='none';$('ans').focus();}
 $('next').onclick=()=>{pos++;if(pos>=queue.length){$('en').textContent='おつかれさま。全問終了です。';$('qtag').textContent='完了';$('qpos').textContent=queue.length+' / '+queue.length+'問';$('qbar').style.width='100%';$('ans').style.display='none';$('grade').style.display='none';$('showmodel').style.display='none';$('next').style.display='none';$('result').style.display='none';return}show();};
 function modelHtml(){return '<div class="model"><b>模範訳</b><br>'+cur.ja+'<div class="point">ポイント: '+cur.p+'</div></div>'}
-$('showmodel').onclick=()=>{const r=$('result');r.style.display='block';r.innerHTML=modelHtml();$('next').style.display='inline-block';};
+$('showmodel').onclick=()=>{const r=$('result');r.style.display='block';r.innerHTML=modelHtml();$('next').style.display='inline-block';if(!graded)$('grade').disabled=true;};
 function getKey(){try{return localStorage.getItem('gemini_key')||''}catch(e){return ''}}
 function keyStatus(){$('key-status').textContent=getKey()?'APIキー設定済み：AI採点ON':'APIキー未設定：模範訳表示のみ';}
 $('savekey').onclick=()=>{const v=$('apikey').value.trim();if(!v)return;try{localStorage.setItem('gemini_key',v)}catch(e){}$('apikey').value='';keyStatus();};
@@ -173,9 +173,9 @@ $('grade').onclick=async()=>{
  if(graded)return;
  const v=$('ans').value.trim();
  const r=$('result');r.style.display='block';
- if(!getKey()){r.innerHTML='<div class="comment">APIキーが未設定のため、模範訳を表示します。自己確認してください。</div>'+modelHtml();$('next').style.display='inline-block';return}
+ if(!getKey()){r.innerHTML='<div class="comment">APIキーが未設定のため、模範訳を表示します。自己確認してください。</div>'+modelHtml();$('next').style.display='inline-block';$('grade').disabled=true;return}
  if(!v){r.innerHTML='<div class="comment">和訳を入力してください。</div>';return}
- $('grade').disabled=true;r.innerHTML='<div class="comment">AI採点中…</div>';
+ $('grade').disabled=true;$('showmodel').disabled=true;r.innerHTML='<div class="comment">AI採点中…</div>';
  try{
   const g=await aiGrade(v);
   graded=true;record(g.score);
@@ -186,6 +186,6 @@ $('grade').onclick=async()=>{
  }catch(e){
   r.innerHTML='<div class="comment">採点に失敗しました（'+e.message+'）。キーが正しいか確認するか、模範訳で自己確認してください。</div>'+modelHtml();
  }
- $('grade').disabled=false;$('next').style.display='inline-block';
+ $('grade').disabled=false;$('showmodel').disabled=false;$('next').style.display='inline-block';
 };
 </script></body></html>
