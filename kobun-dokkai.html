@@ -205,9 +205,9 @@ $('grade').onclick=async()=>{
   r.querySelector('.comment').textContent=g.comment;
   if(g.correction){r.querySelector('.corr-text').textContent=g.correction;r.querySelector('.corr-notes').textContent=g.notes;}
  }catch(e){
-  r.innerHTML='<div class="comment">採点に失敗しました（'+e.message+'）。キーが正しいか確認するか、模範訳で自己確認してください。</div>'+modelHtml();
+  r.innerHTML='<div class="comment">採点に失敗しました（'+e.message+'）。キーが正しいか確認して、もう一度採点してください。模範訳を見るとこの問題は採点できなくなります。</div>';
  }
- $('grade').disabled=false;$('showmodel').disabled=false;$('next').style.display='inline-block';
+ $('grade').disabled=graded;$('showmodel').disabled=false;$('next').style.display='inline-block';
 };
 // word memos
 const MEMO_KEY='kobun_dokkai_word_memos';
