@@ -95,7 +95,9 @@ footer{text-align:center;color:#94a3b8;font-size:.8em;margin-top:1.4em}
     <div class="row"><input type="text" id="sec-input" placeholder="例: 1~5" value="1~19">
     <button class="btn btn-ghost" onclick="setSec('1~8')">Part 1</button>
     <button class="btn btn-ghost" onclick="setSec('9~15')">Part 2</button>
-    <button class="btn btn-ghost" onclick="setSec('16~19')">Part 3</button></div></div>
+    <button class="btn btn-ghost" onclick="setSec('16~19')">Part 3</button>
+    <button class="btn btn-ghost" onclick="setSec('2,18')">実テ範囲（2・18）</button></div>
+    <div class="row" style="margin-top:.5em"><label class="chk"><input type="checkbox" id="sec-wrong-only">間違えた単語だけ</label></div></div>
   </div>
   <div id="pane-number" style="display:none">
     <div class="field"><label>番号範囲</label>
@@ -212,7 +214,11 @@ function parseSections(text){
 }
 function currentPool(){
   if(rangeMode==='section'){const p=parseSections($('sec-input').value);if(p.error)return{words:[],error:p.error};
-    return{words:WORDS.filter(w=>p.set.has(sectionOf(w[0]))),error:null}}
+    let words=WORDS.filter(w=>p.set.has(sectionOf(w[0])));
+    if($('sec-wrong-only').checked){const missed=new Set();
+      for(const k of['choice','free'])for(const n in prog[k].missed)if(!prog[k].learned[n])missed.add(+n);
+      words=words.filter(w=>missed.has(w[0]))}
+    return{words,error:null}}
   if(rangeMode==='number'){const f=+$('from').value||1,t=+$('to').value||1900;
     return{words:WORDS.filter(w=>w[0]>=Math.min(f,t)&&w[0]<=Math.max(f,t)),error:null}}
   if(rangeMode==='pos'){const sel=new Set([...document.querySelectorAll('.poschk:checked')].map(c=>c.value));
@@ -237,6 +243,7 @@ document.querySelectorAll('#stat-tabs .tab').forEach(b=>b.onclick=()=>{statMode=
   document.querySelectorAll('#stat-tabs .tab').forEach(x=>x.classList.toggle('on',x===b));showProg()});
 for(const id of['sec-input','from','to'])$(id).addEventListener('input',updatePoolInfo);
 document.querySelectorAll('.poschk').forEach(c=>c.addEventListener('change',updatePoolInfo));
+$('sec-wrong-only').addEventListener('change',updatePoolInfo);
 function start(){const p=updatePoolInfo();if(p.error||!p.words.length){if(!p.error)$('range-err').textContent='対象の単語がありません';return}
   pool=$('order').value==='seq'?[...p.words].sort((a,b)=>a[0]-b[0]):shuffle([...p.words]);
   const c=parseInt($('count').value,10);if(c>0)pool=pool.slice(0,c);
