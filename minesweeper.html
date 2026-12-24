@@ -167,4 +167,4 @@ const RK='https://oyrar-ranking.oyrar.workers.dev',esc=s=>String(s??'').replace(
 rkName.onkeydown=e=>{if(e.key==='Enter')rkBtn.click()};
 const RKIDS=['minesweeper-beginner','minesweeper-intermediate','minesweeper-expert'];let rkLoadedDi=-1;
 newGame();
-</script></body></html>
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});</script></body></html>

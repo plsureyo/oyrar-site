@@ -57,4 +57,4 @@ btns.forEach(b=>b.onclick=()=>show(b.dataset.tab,true));
 addEventListener('hashchange',()=>{const h=fromHash();if(h)show(h)});
 let t=fromHash()||'game';if(!fromHash())try{if(localStorage.tab==='study')t='study'}catch(e){}
 show(t);
-</script></body></html>
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});</script></body></html>

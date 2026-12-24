@@ -82,7 +82,7 @@ kbd{font-family:inherit;background:#f1f5f9;border:1px solid #cbd5e1;border-botto
 footer{text-align:center;color:#94a3b8;font-size:.8em;margin-top:1.4em}
 @media(max-width:560px){header h1{font-size:1.7em}#word{font-size:2em}#word.jp{font-size:1.4em}.card{padding:1.15em}}
 </style>
-</head>
+<link rel="preconnect" href="https://generativelanguage.googleapis.com"></head>
 <body>
 <header><div style="margin-bottom:.9em"><a href="index.html" style="color:#a5c8ff;font-size:.9em;text-decoration:none">← トップへ戻る</a></div><span class="badge">CLASSICAL JAPANESE</span>
 <h1>古文単語<span class="num">384</span> クイズ</h1>
@@ -336,5 +336,5 @@ async function ansFree(dontKnow){
 document.onkeydown=e=>{if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;const inField=e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);if(answered&&e.key==='Enter'&&!inField&&!(e.target&&e.target.tagName==='BUTTON')){next();return}if(!answered&&cur&&curFmt==='choice'&&/^[1-4]$/.test(e.key)&&!inField){const b=document.querySelectorAll('.opt')[+e.key-1];if(b&&!b.disabled)b.click()}};
 keyStatus();showProg();
 </script>
-</body>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});</script></body>
 </html>

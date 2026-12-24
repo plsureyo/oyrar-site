@@ -70,7 +70,7 @@ footer{text-align:center;color:#94a3b8;font-size:.82em;line-height:1.7;margin-to
 .memo-list .del{margin-left:auto;flex:none;border:none;background:#fee2e2;color:#b91c1c;border-radius:8px;cursor:pointer;font:inherit;font-size:.8em;padding:.25em .6em;font-weight:700}
 .memo-actions{display:flex;gap:.5em;flex-wrap:wrap;margin-top:.7em}
 .memo-actions .btn{padding:.5em 1em;font-size:.88em}
-</style></head><body>
+</style><link rel="preconnect" href="https://generativelanguage.googleapis.com"><link rel="preload" href="wayaku-data.json" as="fetch" crossorigin></head><body>
 <header><span class="badge">ENGLISH → JAPANESE</span>
 <h1>英文和訳トレーニング<span class="num">2000</span></h1>
 <p>一文問題1000問＋長文エッセイ1000本。AI採点は模範訳と照らし合わせて10点満点、あなたの訳の添削付き。</p></header>
@@ -304,4 +304,4 @@ $('import-file').onchange=e=>{const file=e.target.files&&e.target.files[0];e.tar
   st.textContent='インポートしました。';
  }).catch(()=>{st.textContent='インポート失敗：ファイルを読めませんでした。何も変更していません。'});};
 renderMemos();
-</script></body></html>
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});</script></body></html>

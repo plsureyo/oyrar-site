@@ -36,7 +36,7 @@ iframe{width:100%;height:83.333%;border:0;display:block;transform:scale(1.2);tra
 #ansBox{margin-top:14px}
 .credit{color:#9db4dd;font-size:12px;margin-top:18px;line-height:1.7}
 [hidden]{display:none!important}
-</style></head><body><main>
+</style><link rel="preconnect" href="https://mikiotaniguchi.com"><link rel="preload" href="math.json" as="fetch" crossorigin></head><body><main>
 <div class=top><h1>ランダム数学問題</h1><a href="./">トップへ</a></div>
 <div class=chips id=subjects></div>
 <details><summary>単元で絞る</summary><div id=topics></div></details>
@@ -135,4 +135,4 @@ fetch("math.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
   if(!problems.length)throw new Error("bad data");
   render();draw();
 }).catch(()=>{$("draw").disabled=true;$("count").textContent="読み込みに失敗しました。再読み込みしてください。";});
-</script></body></html>
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});</script></body></html>
