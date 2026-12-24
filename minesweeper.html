@@ -1,6 +1,8 @@
 <!doctype html><html lang=ja><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <title>マインスイーパー | oyrar.loc.cc</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0a1430">
 <style>
 *{box-sizing:border-box;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100vh;color:#e8eefc;display:flex;flex-direction:column;align-items:center;padding:20px 10px 32px;overflow-x:hidden;background:
@@ -70,6 +72,7 @@ function bestKey(){return 'msBest'+di}
 function showBest(){let b=null;try{b=localStorage[bestKey()]}catch(e){}$('best').textContent=b?b+'秒':'—'}
 function neighbors(i){const x=i%W,y=(i/W)|0,r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx>=0&&nx<W&&ny>=0&&ny<H)r.push(ny*W+nx)}return r}
 function newGame(){
+ hover=-1;clearTimeout(pressTimer);longPressed=false;
  rkForm.style.display='none';rkGame=RKIDS[di];if(rkLoadedDi!==di){rkLoadedDi=di;rkLoad()}
  const d=DIFFS[di];W=d.w;H=d.h;M=d.m;
  cells=Array.from({length:W*H},()=>({mine:false,open:false,flag:false,n:0}));
@@ -135,19 +138,21 @@ function chord(i){
  if(opened===W*H-M)end(true);else render();
 }
 function toggleFlag(i){
- if(over)return;const c=cells[i];if(c.open)return;
+ if(over||i<0||i>=cells.length)return;const c=cells[i];if(!c||c.open)return;
  c.flag=!c.flag;flags+=c.flag?1:-1;updateHud();render();
 }
-let pressTimer=null,longPressed=false;
+let pressTimer=null,longPressed=false,pressX=0,pressY=0,lastLongAt=0,lastLongI=-1;
 board.addEventListener('mouseover',e=>{const b=e.target.closest('.cell');hover=b?+b.dataset.i:-1});
-addEventListener('keydown',e=>{if(e.code==='Space'&&hover>=0&&e.target.tagName!=='INPUT'){e.preventDefault();if(!e.repeat)toggleFlag(hover)}});
-board.addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.cell');if(b)toggleFlag(+b.dataset.i)});
+board.addEventListener('mouseleave',()=>{hover=-1});
+addEventListener('keydown',e=>{if(e.code==='Space'&&hover>=0&&hover<cells.length&&e.target===document.body){e.preventDefault();if(!e.repeat)toggleFlag(hover)}});
+board.addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.cell');if(!b)return;const i=+b.dataset.i;if(i===lastLongI&&Date.now()-lastLongAt<800){lastLongI=-1;return}toggleFlag(i)});
 board.addEventListener('pointerdown',e=>{
  const b=e.target.closest('.cell');if(!b||e.button===2)return;
- longPressed=false;
- pressTimer=setTimeout(()=>{longPressed=true;toggleFlag(+b.dataset.i);if(navigator.vibrate)navigator.vibrate(30)},450);
+ longPressed=false;pressX=e.clientX;pressY=e.clientY;
+ pressTimer=setTimeout(()=>{longPressed=true;lastLongAt=Date.now();lastLongI=+b.dataset.i;toggleFlag(+b.dataset.i);if(navigator.vibrate)navigator.vibrate(30)},450);
 });
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>board.addEventListener(ev,()=>clearTimeout(pressTimer)));
+board.addEventListener('pointermove',e=>{if(pressTimer&&Math.hypot(e.clientX-pressX,e.clientY-pressY)>10){clearTimeout(pressTimer);pressTimer=null}});
 board.addEventListener('click',e=>{
  const b=e.target.closest('.cell');if(!b)return;
  if(longPressed){longPressed=false;return}
@@ -158,7 +163,8 @@ document.querySelectorAll('#diff [data-d]').forEach(b=>b.onclick=()=>{di=+b.data
 $('flagmode').onclick=()=>{flagMode=!flagMode;$('flagmode').textContent='🚩 旗モード '+(flagMode?'ON':'OFF');$('flagmode').classList.toggle('on',flagMode)};
 $('face').onclick=newGame;
 addEventListener('resize',render);
-const RK='https://oyrar-ranking.oyrar.workers.dev',esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let rkDone=0,rkScore=0,rkGame='minesweeper-beginner';function rkLoad(){fetch(RK+'/scores?game='+rkGame).then(r=>r.json()).then(d=>rkList.innerHTML=d.scores.slice(0,10).map((s,i)=>`<div><span>${i+1}. ${esc(s.name)}</span><b>${s.score}秒</b></div>`).join('')||'まだ登録がありません').catch(()=>rkList.textContent='読み込めませんでした')}function rkShow(s){rkScore=s;rkName.value=localStorage.nickname||'';rkBtn.disabled=false;rkMsg.textContent='';rkForm.style.display='block'}rkBtn.onclick=()=>{let n=rkName.value.trim();if(!n){rkName.focus();return}localStorage.nickname=n;rkBtn.disabled=true;fetch(RK+'/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:rkGame,name:n,score:rkScore})}).then(r=>r.json()).then(d=>{if(d.ok){rkMsg.textContent='登録しました';rkLoad()}else throw 0}).catch(()=>{rkBtn.disabled=false;rkMsg.textContent='登録に失敗しました'})};
+const RK='https://oyrar-ranking.oyrar.workers.dev',esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let rkDone=0,rkScore=0,rkGame='minesweeper-beginner';function rkLoad(){fetch(RK+'/scores?game='+rkGame).then(r=>r.json()).then(d=>rkList.innerHTML=d.scores.slice(0,10).map((s,i)=>`<div><span>${i+1}. ${esc(s.name)}</span><b>${Number(s.score)||0}秒</b></div>`).join('')||'まだ登録がありません').catch(()=>rkList.textContent='読み込めませんでした')}function rkShow(s){rkScore=s;rkName.value=(()=>{try{return localStorage.nickname||''}catch(e){return''}})();rkBtn.disabled=false;rkMsg.textContent='';rkForm.style.display='block'}rkBtn.onclick=()=>{let n=rkName.value.trim();if(!n){rkName.focus();return}try{localStorage.nickname=n}catch(e){}rkBtn.disabled=true;fetch(RK+'/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:rkGame,name:n,score:rkScore})}).then(r=>r.json()).then(d=>{if(d.ok){rkMsg.textContent='登録しました';rkLoad()}else throw 0}).catch(()=>{rkBtn.disabled=false;rkMsg.textContent='登録に失敗しました'})};
+rkName.onkeydown=e=>{if(e.key==='Enter')rkBtn.click()};
 const RKIDS=['minesweeper-beginner','minesweeper-intermediate','minesweeper-expert'];let rkLoadedDi=-1;
 newGame();
 </script></body></html>
