@@ -384,7 +384,7 @@ async function aiGrade(answer,gen){
       if(!res.ok)return null;
       const data=await res.json();
       const text=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||'';
-      return !!JSON.parse(text).correct;
+      return JSON.parse(text).correct===true;
     }catch(e){if(gen!==gradingGen)return 'cancelled';await new Promise(r=>setTimeout(r,1200*(attempt+1)))}
   }
   return null;
