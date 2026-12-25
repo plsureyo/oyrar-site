@@ -59,12 +59,12 @@ a.back{color:#a5c8ff;font-size:13px;text-decoration:none}
 </div>
 <div id=msg></div>
 <div id=wrap><div id=board></div></div>
-<div id=rk><b>ランキング</b><div id=rkForm><input id=rkName maxlength=20 placeholder=ニックネーム> <button id=rkBtn>ランキングに登録</button><div id=rkMsg></div></div><div id=rkList>読み込み中…</div></div>
+<div id=rk><b id=rkTitle>ランキング</b><div id=rkForm><input id=rkName maxlength=20 placeholder=ニックネーム> <button id=rkBtn>ランキングに登録</button><div id=rkMsg></div></div><div id=rkList>読み込み中…</div></div>
 <div class=help>クリック／タップ: 開く　右クリック／長押し／ホバー+スペース: 旗　数字を両クリック（または数字タップ）: 周囲をまとめて開く<br>
 <a class=back href="./">← トップへ戻る</a></div>
 </main>
 <script>
-const DIFFS=[{w:9,h:9,m:10},{w:16,h:16,m:40},{w:30,h:16,m:99}];
+const DIFFS=[{w:9,h:9,m:10,name:'初級'},{w:16,h:16,m:40,name:'中級'},{w:30,h:16,m:99,name:'上級'}];
 let hover=-1,di=0,W,H,M,cells=[],started=false,over=false,flags=0,opened=0,timer=null,sec=0,startAt=0,flagMode=false;
 const $=id=>document.getElementById(id),board=$('board');
 try{di=Math.min(2,Math.max(0,+localStorage.msDiff||0))}catch(e){}
@@ -80,6 +80,7 @@ function newGame(){
  clearInterval(timer);timer=null;
  $('time').textContent='0';$('msg').textContent='';$('face').textContent='🙂';
  document.querySelectorAll('#diff [data-d]').forEach(b=>b.classList.toggle('on',+b.dataset.d===di));
+ $('rkTitle').textContent='ランキング（'+DIFFS[di].name+'）';
  showBest();render();updateHud();
 }
 function plant(safe){
@@ -89,9 +90,12 @@ function plant(safe){
  cells.forEach((c,i)=>c.n=neighbors(i).filter(j=>cells[j].mine).length);
 }
 function startTimer(){startAt=Date.now()-sec*1000;timer=setInterval(()=>{sec=Math.min(999,Math.floor((Date.now()-startAt)/1000));$('time').textContent=sec},250)}
-function updateHud(){$('mines').textContent=M-flags}
+function updateHud(){flags=cells.reduce((a,c)=>a+(c.flag?1:0),0);$('mines').textContent=M-flags}
 function render(){
- const size=Math.max(20,Math.min(38,Math.floor((Math.min(innerWidth-24,760)-12-(W-1)*2)/W)));
+ const byW=Math.floor((Math.min(innerWidth-24,760)-12-(W-1)*2)/W);
+ const boardTop=board.getBoundingClientRect().top+scrollY;
+ const byH=Math.floor((innerHeight-boardTop-16-14-(H-1)*2)/H);
+ const size=Math.max(20,Math.min(38,byW,byH));
  board.style.gridTemplateColumns=`repeat(${W},${size}px)`;
  board.innerHTML='';
  cells.forEach((c,i)=>{
@@ -102,6 +106,7 @@ function render(){
   else if(over&&c.mine){b.classList.add('open');b.textContent='💣'}
   b.dataset.i=i;board.appendChild(b);
  });
+ updateHud();
 }
 function reveal(i){
  const stack=[i];
@@ -139,7 +144,7 @@ function chord(i){
 }
 function toggleFlag(i){
  if(over||i<0||i>=cells.length)return;const c=cells[i];if(!c||c.open)return;
- c.flag=!c.flag;flags+=c.flag?1:-1;updateHud();render();
+ c.flag=!c.flag;updateHud();render();
 }
 let pressTimer=null,longPressed=false,pressX=0,pressY=0,lastLongAt=0,lastLongI=-1;
 board.addEventListener('mouseover',e=>{const b=e.target.closest('.cell');hover=b?+b.dataset.i:-1});

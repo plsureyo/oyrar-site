@@ -25,32 +25,41 @@ summary{cursor:pointer;color:#c7d4f2;font-size:14px;padding:4px 0}
 #draw:active{transform:translateY(2px)}
 #draw:disabled{background:#8a93a5;cursor:default}
 .card{background:#fff;color:#16233f;border-radius:16px;padding:18px;margin-top:16px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
-.card h2{margin:0;font-size:19px;line-height:1.5}
-.meta{color:#5a6a8a;font-size:13px;margin:4px 0 12px}
+.card h2{margin:0;font-size:19px;line-height:1.5;overflow-wrap:anywhere}
+.meta{color:#5a6a8a;font-size:13px;margin:4px 0 12px;overflow-wrap:anywhere}
+.note{color:#9db4dd;font-size:12px;margin:0 0 8px;line-height:1.6}
+#pendingNote{color:#ffd97a}
+.pdfStatus{font-size:13px;color:#5a6a8a;margin:0 0 8px;line-height:1.6}
+.pdfStatus.warn{color:#8a1c1c;background:#fff1f1;border:1px solid #f0b4b4;border-radius:8px;padding:8px 10px;font-weight:700}
 .pdf{height:min(78vh,820px);overflow:hidden;border:1px solid #ccd6ea;border-radius:10px;background:#525659}
-iframe{width:100%;height:83.333%;border:0;display:block;transform:scale(1.2);transform-origin:50% 0;background:#525659}
+iframe{width:100%;max-width:100%;height:83.333%;border:0;display:block;transform:scale(1.2);transform-origin:50% 0;background:#525659}
 #aframe{height:95.238%;transform:scale(1.05)}
-.row{display:flex;gap:10px;align-items:center;margin-top:12px}
-#showAns{flex:1;background:#1b3263;color:#fff;border:0;border-radius:10px;padding:14px;font-size:17px;font-weight:700;cursor:pointer}
-.row a{font-size:13px;color:#1b3263;white-space:nowrap}
+.row{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+#showAns{flex:1;min-width:0;background:#1b3263;color:#fff;border:0;border-radius:10px;padding:14px;font-size:17px;font-weight:700;cursor:pointer}
+.row a{font-size:13px;color:#1b3263;background:#eef2ff;border:1px solid #b9c8ea;border-radius:10px;padding:11px 12px;font-weight:700;text-decoration:none;text-align:center;min-width:0;overflow-wrap:anywhere}
+.row a.emphasis{background:#f5b301;border-color:#f5b301;color:#231a00;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 #ansBox{margin-top:14px}
-.credit{color:#9db4dd;font-size:12px;margin-top:18px;line-height:1.7}
+.credit{color:#9db4dd;font-size:12px;margin-top:18px;line-height:1.7;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 </style><link rel="preconnect" href="https://mikiotaniguchi.com"><link rel="preload" href="math.json" as="fetch" crossorigin></head><body><main>
 <div class=top><h1>ランダム数学問題</h1><a href="./">トップへ</a></div>
 <div class=chips id=subjects></div>
 <details><summary>単元で絞る</summary><div id=topics></div></details>
 <p id=count></p>
+<p class=note id=countNote hidden></p>
+<p class=note id=pendingNote hidden>絞り込みの変更は次の問題から適用されます。表示中の問題はそのままです。</p>
 <button id=draw disabled>次の問題</button>
 <section class=card id=result hidden>
 <h2 id=title></h2>
 <p class=meta id=meta></p>
+<p class=pdfStatus id=qStatus hidden></p>
 <div class=pdf><iframe id=qframe title="問題PDF"></iframe></div>
 <div class=row>
 <button id=showAns>解答を見る</button>
 <a id=qopen target=_blank rel=noopener>問題PDFを別タブで開く</a>
 </div>
 <div id=ansBox hidden>
+<p class=pdfStatus id=aStatus hidden></p>
 <div class=pdf><iframe id=aframe title="解答PDF"></iframe></div>
 <div class=row><a id=aopen target=_blank rel=noopener>解答PDFを別タブで開く</a></div>
 </div>
@@ -59,7 +68,7 @@ iframe{width:100%;height:83.333%;border:0;display:block;transform:scale(1.2);tra
 </main>
 <script>
 const SUBJECTS=["数Ⅰ","数Ⅱ","数Ａ","数Ｂ","共通テスト"];
-let problems=[],lastId=null;
+let problems=[],lastId=null,current=null,drawnOffKey=null;
 let off=new Set();try{const v=JSON.parse(localStorage.getItem("mathOff")||"[]");if(Array.isArray(v))off=new Set(v.filter(x=>typeof x==="string"))}catch(e){}
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem("mathOff",JSON.stringify([...off]))}catch(e){}};
@@ -67,6 +76,37 @@ function pdfUrl(id,ans){
   const yy=id.includes("/")?id.split("/")[0]:id.slice(0,2);
   const pid=id.includes("/")?id.split("/")[1]:id;
   return "https://mikiotaniguchi.com/image/"+yy+"/"+pid+(ans?"s":"")+".pdf";
+}
+// PDFはクロスオリジン埋め込みのため中身（空白かどうか）は検知できない。
+// load/error/タイムアウトで検知できる範囲を判定し、常時見える別タブリンクへ誘導する。
+const pdfWatch={};
+function cancelPdfWatch(frame,status,link){
+  pdfWatch[frame.id]=(pdfWatch[frame.id]||0)+1;
+  clearTimeout(pdfWatch[frame.id+"Timer"]);
+  frame.onload=null;frame.onerror=null;
+  status.hidden=true;link.classList.remove("emphasis");
+}
+function watchPdf(frame,status,link){
+  const token=(pdfWatch[frame.id]=(pdfWatch[frame.id]||0)+1);
+  clearTimeout(pdfWatch[frame.id+"Timer"]);
+  link.classList.remove("emphasis");
+  status.hidden=false;status.className="pdfStatus";
+  status.textContent="PDFを読み込み中です。表示されない場合は「別タブで開く」を使ってください。";
+  const done=ok=>{
+    if(pdfWatch[frame.id]!==token)return;
+    clearTimeout(pdfWatch[frame.id+"Timer"]);
+    if(ok){
+      status.className="pdfStatus";
+      status.textContent="表示が空白の場合は「別タブで開く」を使ってください。";
+    }else{
+      status.className="pdfStatus warn";
+      status.textContent="PDFを読み込めていない可能性があります。「別タブで開く」から開いてください。";
+      link.classList.add("emphasis");
+    }
+  };
+  frame.onload=()=>{if(frame.getAttribute("src"))done(true);};
+  frame.onerror=()=>done(false);
+  pdfWatch[frame.id+"Timer"]=setTimeout(()=>done(false),10000);
 }
 function pool(){
   return problems.filter(p=>
@@ -78,7 +118,7 @@ function chip(label,count,key){
   b.textContent=label;const sm=document.createElement("small");sm.textContent=count;b.appendChild(sm);
   b.onclick=()=>{
     off.has(key)?off.delete(key):off.add(key);
-    save();render();
+    save();render(); // 表示中の問題は変えない。新しい絞り込みは次のdraw()から使う
   };
   return b;
 }
@@ -103,6 +143,14 @@ function render(){
   }
   const n=pool().length;
   $("count").textContent="選択範囲："+n+"問";
+  const subjectTotal=Object.values(sc).reduce((a,b)=>a+b,0);
+  const overlap=subjectTotal-problems.length;
+  const note=$("countNote");
+  if(overlap>0){
+    note.hidden=false;
+    note.textContent="科目・単元の件数は、複数科目に属する問題（"+overlap+"問）を科目ごとに数えるため、内訳の合計（"+subjectTotal+"問）は問題総数（"+problems.length+"問）より"+overlap+"問多くなります。";
+  }else note.hidden=true;
+  $("pendingNote").hidden=!(current&&JSON.stringify([...off].sort())!==drawnOffKey);
   $("draw").disabled=!n;
 }
 function draw(){
@@ -110,12 +158,15 @@ function draw(){
   if(!list.length)return;
   let p;
   do{p=list[Math.floor(Math.random()*list.length)];}while(list.length>1&&p[0]===lastId);
-  lastId=p[0];
+  lastId=p[0];current=p;drawnOffKey=JSON.stringify([...off].sort());
+  $("pendingNote").hidden=true;
   $("title").textContent=p[1];
   $("meta").textContent=p[2].replaceAll(",","・")+"｜"+p[3]+"｜問題番号 "+p[0];
   $("qframe").src=pdfUrl(p[0],false)+"#toolbar=0&navpanes=0&pagemode=none&view=FitH&zoom=page-width";
   $("qopen").href=pdfUrl(p[0],false);
+  watchPdf($("qframe"),$("qStatus"),$("qopen"));
   $("ansBox").hidden=true;
+  cancelPdfWatch($("aframe"),$("aStatus"),$("aopen"));
   $("aframe").removeAttribute("src");
   const btn=$("showAns");
   btn.hidden=false;
@@ -123,6 +174,7 @@ function draw(){
   btn.onclick=p[4]?()=>{
     $("aframe").src=pdfUrl(p[0],true)+"#toolbar=0&navpanes=0&pagemode=none&view=FitH&zoom=page-width";
     $("aopen").href=pdfUrl(p[0],true);
+    watchPdf($("aframe"),$("aStatus"),$("aopen"));
     $("ansBox").hidden=false;
     btn.hidden=true;
   }:null;

@@ -114,12 +114,12 @@ footer{text-align:center;color:#94a3b8;font-size:.8em;margin-top:1.4em}
     </div></div>
   </div>
   <div id="pane-wrong" style="display:none"><p class="hint" style="margin:0">過去に間違えて、まだ正解していない単語だけを出題します。</p></div>
-  <div class="err" id="range-err"></div>
+  <div class="err" id="range-err" role="alert"></div>
   <div class="poolinfo" id="poolinfo"></div>
   <div class="controls" style="margin-top:1em">
     <div class="field"><label>方向</label><select id="dir"><option value="kj">古語→現代語</option><option value="jk">現代語→古語</option><option value="mix">ごちゃまぜ</option></select></div>
     <div class="field"><label>形式</label><select id="fmt"><option value="choice">4択</option><option value="free">自由入力</option><option value="mix">ミックス</option></select></div>
-    <div class="field"><label>出題数（空欄=全問）</label><input type="number" id="count" min="1" placeholder="全問"></div>
+    <div class="field"><label>出題数（空欄=全問）</label><input type="number" id="count" min="1" max="384" placeholder="全問"></div>
     <div class="field"><label>順序</label><select id="order"><option value="random">ランダム</option><option value="seq">番号順</option></select></div>
     <button class="btn btn-primary" onclick="start()">開始</button>
   </div>
@@ -136,6 +136,7 @@ footer{text-align:center;color:#94a3b8;font-size:.8em;margin-top:1.4em}
   <div class="progress-head"><span class="title">AI採点（任意）</span><span class="note" id="key-status">APIキー未設定：完全一致判定</span></div>
   <p class="hint">自分のGemini APIキーを入れると、自由入力の回答をAIが意味と品詞で採点します。キーはこのブラウザ内にだけ保存され、Gemini API以外には送信されません。Google AI StudioでキーにHTTPリファラー制限（oyrar.loc.cc のみ許可）をかけると、漏れても他サイトで使えません。 <a href="apikey.html">APIキーの作り方はこちら</a></p>
   <div class="free-row"><input id="apikey" type="password" autocomplete="off" placeholder="Gemini APIキー" style="flex:1;min-width:180px;font:inherit;padding:.65em .8em;border:1.5px solid var(--line);border-radius:12px;background:#f8fafc">
+  <button class="btn btn-ghost" type="button" id="apikey-toggle" onclick="toggleKey()" aria-pressed="false" aria-label="APIキーを表示">表示</button>
   <button class="btn btn-primary" onclick="saveKey()">保存</button>
   <button class="btn btn-ghost" onclick="clearKey()">削除</button></div>
 </section>
@@ -171,9 +172,27 @@ const WORDS=[[1,"あいなし","つまらない、筋違いだ、むやみに、
 const POSLIST=["動詞", "形容詞", "形容動詞", "名詞", "副詞", "連語", "感動詞", "助詞", "その他"];
 const COLLIDE={}; "1:12,144,173,212,359;2:303;4:207,327;5:207;6:136;7:76,144,158,381;8:24,63,66,155,184,209,244,279,288,290,298,329;9:264;10:47,133,286,320,321;11:104;12:1,144,359;13:37,88,139,163,275,305,342,345,368;14:18,89,364;15:347,358;16:207,260,337,351,352;18:14,118,183,184,287,340;19:29,132,337,371;20:207,326,327;21:58,133,213,219,383;22:156;23:29,31,58,139,148,173,305,337;24:8,144,150,298,303;26:77;27:134;29:19,23,30,34,37,47,96,106,132,145,157,172,176,177,183,195,199,200,205,206,208,235,243,253,267,270,287,290,295,300,337,357,368,370,371,372,373;30:29,337;31:23,124,148;32:81,82,207;34:29,337;35:36;36:35,179,207,309;37:13,29,79,85,119,163,275,290,330,333,337,342,357,368;38:40,41;39:43,71,75,76,157,162,266;40:38,41;41:38,40;42:176,220;43:39;44:100,175,217,289;45:134,201,309,350;46:51,75,169,220,361;47:10,29,337;48:121,155,204,207,379;49:236;50:254;51:46,66,149,156,169,179,220,361;52:57;53:75,179,273;54:76,79,126,132,159,179,367;56:207;57:52;58:21,23,87,133,139,213,219,305,383;59:329;60:61;61:60;62:190;63:8,353;64:101,378;66:8,51,156,169,179,353,361;68:207;69:151,164,208,347,358,371;70:207;71:39,76,158,159,248,342,381;72:106,165;73:166;75:39,46,53,220;76:7,39,54,71,126,144,158,159,381;77:26,350;78:108,146,221;79:37,54,85,119,132,141,290,330,333,367,375;80:336;81:32,82,207;82:32,81,207;83:200,329;85:37,79,119,290,317,330,333,357;87:58;88:13,275,317,342,357;89:14,207;92:155;93:207;94:207,335;95:102,216,285;96:29,157,337;97:207,216,258,299;98:169;100:44,289;101:64,378;102:95,109,153,285,334;103:225,272;104:11,119;106:29,72,165,337;108:78,146,221;109:102,153;110:271;111:158,161,170;112:207,234;113:271,274;116:125;117:207,382;118:18,184;119:37,79,85,104,156,181,209,218,290,317,330,333;120:207;121:48,204,207;123:182;124:31,148;125:116;126:54,76,159,288,313,342;127:243,314;130:232;132:19,29,54,79,163,269,337,367,371,375;133:10,21,58,213,219,383;134:27,45,201,207,309;136:6;137:227,307;138:147,221,240,306,310;139:13,23,58,305;141:79,317,357;142:317,357;143:337,378;144:1,7,12,24,76,158,180,303,359,381;145:29,337;146:78,108,305;147:138,310;148:23,31,124;149:51;150:24,298;151:69,153,172,305;153:102,109,151,172,305,334;154:382;155:8,48,92,277,379;156:22,51,66,119,169,179,353,361;157:29,39,96,207,266,337;158:7,71,76,111,144,159,161,248,330,342,381;159:54,71,76,126,158,248,342,381;161:111,158,330;162:39,266;163:13,37,132,269,368;164:69,347,358,371;165:72,106;166:73;168:305;169:46,51,66,98,156,220,353,361;170:111,276;172:29,151,153,305,337;173:1,23,212,222,347,358,359,377;174:207;175:44,289;176:29,42,220,337;177:29,317,337,357;179:36,51,53,54,66,156,185,186,188,192,195,196,199,273,309,361;180:144,381;181:119,209,218,317,330,333;182:123,299;183:18,29,287,337,357;184:8,18,118;185:179,273,289;186:179,187,305,341;187:186,316,341;188:179;189:207,240,292,307,311;190:62;191:247;192:179;194:202,207;195:29,179,337;196:179,242;199:29,179,337;200:29,83,297,329,337;201:45,134,207,309;202:194,245;204:48,121,207;205:29,287,337;206:29,337;207:4,5,16,20,32,36,48,56,68,70,81,82,89,93,94,97,112,117,120,121,134,157,174,189,194,201,204,210,229,232,234,236,238,240,245,252,258,260,264,278,283,292,304,307,308,311,312,316,319,324,326,327,331,335,337,338,344,351,352,354,356,379,382;208:29,69,337;209:8,119,181,218,317,329,330,333,381;210:207,337;211:249,381;212:1,173;213:21,58,133,219,383;214:259,319,341;215:238;216:95,97,258,299;217:44,289;218:119,181,209,317,330,333;219:21,58,133,213,383;220:42,46,51,75,169,176,361;221:78,108,138,310;222:173,347,358,359;223:314,376;225:103;227:137,240,307;228:230;229:207;230:228;232:130,207,233;233:232;234:112,207;235:29,337;236:49,207,239,305;237:238;238:207,215,237;239:236,297;240:138,189,207,227,292,306,310;242:196,364;243:29,127,314,337,373;244:8,290;245:202,207;247:191;248:71,158,159,250,342,381;249:211,381;250:248;251:358;252:207;253:29,337;254:50,259;258:97,207,216;259:214,254,341;260:16,207,268,337,351,352;261:262;262:261,288;264:9,207,308;266:39,157,162;267:29,337;268:260;269:132,163;270:29,337;271:110,113,274;272:103;273:53,179,185,289;274:113,271;275:13,37,88,317,342,357;276:170;277:155;278:207,316;279:8,281,313;281:279;283:207;285:95,102;286:10;287:18,29,183,205,337;288:8,126,262,313;289:44,100,175,185,217,273;290:8,29,37,79,85,119,244,330,333,337,357;292:189,207,240;295:29,337;297:200,239;298:8,24,150;299:97,182,216;300:29,337;303:2,24,144;304:207;305:13,23,58,139,146,151,153,168,172,186,236;306:138,240,310;307:137,189,207,227,311;308:207,264;309:36,45,134,179,201,350;310:138,147,221,240,306;311:189,207,307;312:207;313:126,279,288,384;314:127,223,243;315:379;316:187,207,278,341;317:85,88,119,141,142,177,181,209,218,275,330,333,357;319:207,214,337,341;320:10,321;321:10,320;324:207,344,356;326:20,207,327;327:4,20,207,326;329:8,59,83,200,209;330:37,79,85,119,158,161,181,209,218,290,317,333;331:207;333:37,79,85,119,181,209,218,290,317,330;334:102,153;335:94,207;336:80;337:16,19,23,29,30,34,37,47,96,106,132,143,145,157,172,176,177,183,195,199,200,205,206,207,208,210,235,243,253,260,267,270,287,290,295,300,319,351,352,357,368,370,371,372,373,378,379;338:207;340:18;341:186,187,214,259,316,319;342:13,37,71,88,126,158,159,248,275,381;344:207,324,356;345:13;347:15,69,164,173,222,358,359,371;350:45,77,309;351:16,207,260,337,352;352:16,207,260,337,351,361;353:63,66,156,169;354:207;355:356;356:207,324,344,355;357:29,37,85,88,141,142,177,183,275,290,317,337;358:15,69,164,173,222,251,347,359,371;359:1,12,144,173,222,347,358;361:46,51,66,156,169,179,220,352;364:14,242;367:54,79,132,375;368:13,29,37,163,337;370:29,337;371:19,29,69,132,164,337,347,358;372:29,337;373:29,243,337;375:79,132,367;376:223;377:173;378:64,101,143,337;379:48,155,207,315,337;381:7,71,76,144,158,159,180,209,211,248,249,342;382:117,154,207;383:21,58,133,213,219;384:313".split(";").filter(Boolean).forEach(s=>{const i=s.indexOf(":");COLLIDE[s.slice(0,i)]=new Set(s.slice(i+1).split(",").map(Number))});
 const $=id=>document.getElementById(id);
-let pool=[],idx=0,score=0,total=0,cur=null,curDir='kj',curFmt='choice',answered=false,rangeMode='number',statMode='all';
+let pool=[],rangePool=[],sessionActive=false,idx=0,score=0,total=0,cur=null,curDir='kj',curFmt='choice',answered=false,rangeMode='number',statMode='all';
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function normalizeProg(p){const out={};if(!p||typeof p!=='object'||Array.isArray(p))p={};for(const k of['choice','free']){const d=(p[k]&&typeof p[k]==='object'&&!Array.isArray(p[k]))?p[k]:{};const num=v=>{v=+v;return Number.isFinite(v)&&v>0?Math.floor(v):0};const obj=v=>{const o={};if(v&&typeof v==='object'&&!Array.isArray(v))for(const n in v)if(v[n]&&/^\d+$/.test(n))o[n]=1;return o};out[k]={ok:num(d.ok),ng:num(d.ng),learned:obj(d.learned),missed:obj(d.missed),history:Array.isArray(d.history)?d.history.filter(h=>Array.isArray(h)&&Number.isFinite(+h[0])).map(h=>[+h[0],h[1]?1:0]).slice(-200):[]}}return out}
+function parseNumberRange(max){
+  const fs=$('from').value.trim(),ts=$('to').value.trim();
+  if(!fs||!ts)return{error:'番号範囲の開始と終了を入力してください（1〜'+max+'）'};
+  if(!/^\d+$/.test(fs)||!/^\d+$/.test(ts))return{error:'番号範囲は整数で入力してください（1〜'+max+'）'};
+  const f=+fs,t=+ts;
+  if(f<1||f>max||t<1||t>max)return{error:'番号範囲は1〜'+max+'で指定してください（範囲外の値は丸めません）'};
+  if(f>t)return{error:'番号範囲は開始≦終了で指定してください（逆順になっています）'};
+  return{f,t,error:null};
+}
+function countError(poolSize,checkSize){
+  const s=$('count').value.trim();if(!s)return null;
+  if(!/^\d+$/.test(s))return'出題数は1以上の整数で入力してください（空欄=全問）';
+  const c=+s;
+  if(c<1)return'出題数は1以上で指定してください（空欄=全問）';
+  if(checkSize!==false&&poolSize&&c>poolSize)return'出題数（'+c+'問）が対象（'+poolSize+'問）を超えています。出題数を減らすか、範囲を広げてください';
+  return null;
+}
+
+function normalizeProg(p){const out={};if(!p||typeof p!=='object'||Array.isArray(p))p={};const MAX=384;for(const k of['choice','free']){const d=(p[k]&&typeof p[k]==='object'&&!Array.isArray(p[k]))?p[k]:{};const num=v=>typeof v==='number'&&Number.isFinite(v)&&v>0?Math.min(1000000,Math.floor(v)):0;const obj=v=>{const o={};if(v&&typeof v==='object'&&!Array.isArray(v))for(const n in v){if(!v[n]||!/^\d+$/.test(n))continue;const id=+n;if(id>=1&&id<=MAX)o[id]=1}return o};const learned=obj(d.learned),missed=obj(d.missed);for(const n in learned)delete missed[n];out[k]={ok:num(d.ok),ng:num(d.ng),learned,missed,history:Array.isArray(d.history)?d.history.filter(h=>Array.isArray(h)&&typeof h[0]==='number'&&Number.isFinite(h[0])&&h[0]>0&&h[0]<=Date.now()+86400000&&(h[1]===0||h[1]===1||h[1]===true||h[1]===false)).map(h=>[h[0],h[1]?1:0]).slice(-200):[]}}return out}
 function loadProg(){let p=null;try{const v=localStorage.getItem('kobun384');if(v)p=JSON.parse(v)}catch(e){}try{const m=document.cookie.match(/(?:^|; )kobun384=([^;]*)/);if(m){document.cookie='kobun384=; max-age=0; path=/; SameSite=Lax';if(!p){try{p=JSON.parse(decodeURIComponent(m[1]))}catch(e){}if(p)try{localStorage.setItem('kobun384',JSON.stringify(p))}catch(e){}}}}catch(e){}return normalizeProg(p)}
 let prog=loadProg();
 let progSaveWarned=false;
@@ -186,10 +205,10 @@ function importProg(inp){const file=inp.files&&inp.files[0];inp.value='';if(!fil
  const st=$('import-status');
  file.text().then(t=>{let d;try{d=JSON.parse(t)}catch(e){st.textContent='インポート失敗：JSONとして読めませんでした。進捗は変更していません。';return}
   const p=(d&&typeof d==='object'&&d.prog&&typeof d.prog==='object')?d.prog:d;
-  if(!p||typeof p!=='object'||Array.isArray(p)||!p.choice||typeof p.choice!=='object'||!p.free||typeof p.free!=='object'){st.textContent='インポート失敗：古文単語384の進捗ファイルの形式ではありません。進捗は変更していません。';return}
+  if(!p||typeof p!=='object'||Array.isArray(p)||!p.choice||typeof p.choice!=='object'||Array.isArray(p.choice)||!p.free||typeof p.free!=='object'||Array.isArray(p.free)||(d&&d.app&&d.app!=='oyrar-kobun384')){st.textContent='インポート失敗：古文単語384の進捗ファイルの形式ではありません。進捗は変更していません。';return}
   const np=normalizeProg(p);
   if(!confirm('現在の進捗を、ファイルの内容で置き換えますか？この操作は戻せません。')){st.textContent='インポートをキャンセルしました。';return}
-  prog=np;saveProg();showProg();updatePoolInfo();st.textContent='進捗をインポートしました。';
+  prog=np;const saved=saveProg();showProg();updatePoolInfo();st.textContent=saved?'進捗をインポートしました。':'インポート失敗：ブラウザへの保存に失敗しました。画面には反映されていますが、再読み込みすると元に戻る可能性があります。';
  }).catch(()=>{st.textContent='インポート失敗：ファイルを読めませんでした。進捗は変更していません。'})}
 function statData(mode){
   if(mode!=='all')return prog[mode];
@@ -222,8 +241,8 @@ function showProg(){
 }
 function pickPos(p){setMode('pos');document.querySelectorAll('.poschk').forEach(c=>c.checked=c.value===p);updatePoolInfo();window.scrollTo({top:0,behavior:'smooth'})}
 function currentPool(){
-  if(rangeMode==='number'){const f=+$('from').value||1,t=+$('to').value||384;
-    return{words:WORDS.filter(w=>w[0]>=Math.min(f,t)&&w[0]<=Math.max(f,t)),error:null}}
+  if(rangeMode==='number'){const r=parseNumberRange(384);if(r.error)return{words:[],error:r.error};
+    return{words:WORDS.filter(w=>w[0]>=r.f&&w[0]<=r.t),error:null}}
   if(rangeMode==='pos'){const sel=new Set([...document.querySelectorAll('.poschk:checked')].map(c=>c.value));
     if(!sel.size)return{words:[],error:'品詞を1つ以上選んでください'};
     return{words:WORDS.filter(w=>sel.has(w[3])),error:null}}
@@ -231,10 +250,10 @@ function currentPool(){
   for(const k of['choice','free'])for(const n in prog[k].missed)if(!prog[k].learned[n])missed.add(+n);
   return{words:WORDS.filter(w=>missed.has(w[0])),error:null};
 }
-function updatePoolInfo(){const p=currentPool();
-  $('range-err').textContent=p.error||'';
+function updatePoolInfo(){const p=currentPool();const ce=p.error?null:countError(p.words.length,!sessionActive);
+  $('range-err').textContent=p.error||ce||'';
   $('poolinfo').innerHTML=p.error?'':'対象 <b>'+p.words.length+'</b>語';
-  return p;
+  return{words:p.words,error:p.error||ce};
 }
 function setMode(mode){rangeMode=mode;
   document.querySelectorAll('#range-tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
@@ -244,15 +263,16 @@ function setMode(mode){rangeMode=mode;
 document.querySelectorAll('#range-tabs .tab').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 document.querySelectorAll('#stat-tabs .tab').forEach(b=>b.onclick=()=>{statMode=b.dataset.stat;
   document.querySelectorAll('#stat-tabs .tab').forEach(x=>x.classList.toggle('on',x===b));showProg()});
-for(const id of['from','to'])$(id).addEventListener('input',updatePoolInfo);
+for(const id of['from','to','count'])$(id).addEventListener('input',updatePoolInfo);
 document.querySelectorAll('.poschk').forEach(c=>c.addEventListener('change',updatePoolInfo));
-function start(){gradingGen++;const p=updatePoolInfo();if(p.error||!p.words.length){if(!p.error)$('range-err').textContent='対象の単語がありません';return}
+function start(){gradingGen++;sessionActive=false;const p=updatePoolInfo();if(p.error||!p.words.length){if(!p.error)$('range-err').textContent='対象の単語がありません';return}
+  rangePool=[...p.words];
   pool=$('order').value==='seq'?[...p.words].sort((a,b)=>a[0]-b[0]):shuffle([...p.words]);
-  const c=parseInt($('count').value,10);if(c>0)pool=pool.slice(0,c);
-  idx=0;score=0;total=0;$('prev').className='';$('prev').innerHTML='';
+  const cs=$('count').value.trim();if(cs)pool=pool.slice(0,+cs);
+  idx=0;score=0;total=0;sessionActive=true;$('prev').className='';$('prev').innerHTML='';
   $('quiz').style.display='block';next();$('quiz').scrollIntoView({behavior:'smooth',block:'start'})}
 function next(){answered=false;const msg=$('msg');msg.className='';msg.innerHTML='';$('prev').style.display='';
-  if(idx>=pool.length){$('word').textContent='終了';$('word').className='';$('qtag').textContent='結果';$('qcount').textContent='';$('qfill').style.width='100%';
+  if(idx>=pool.length){sessionActive=false;$('word').textContent='終了';$('word').className='';$('qtag').textContent='結果';$('qcount').textContent='';$('qfill').style.width='100%';
     $('area').innerHTML='<div style="text-align:center"><button class="btn btn-primary" onclick="start()">もう一度</button></div>';upd();return}
   cur=pool[idx++];const d=$('dir').value;curDir=d==='mix'?(Math.random()<.5?'kj':'jk'):d;
   const fm=$('fmt').value;curFmt=fm==='mix'?(Math.random()<.5?'choice':'free'):fm;
@@ -263,7 +283,7 @@ function next(){answered=false;const msg=$('msg');msg.className='';msg.innerHTML
   if(curFmt==='choice'){
     const banned=COLLIDE[cur[0]]||new Set();
     const usable=x=>x[0]!==cur[0]&&!banned.has(x[0]);
-    let others=shuffle(pool.filter(usable)).slice(0,3);
+    let others=shuffle(rangePool.filter(usable)).slice(0,3);
     if(others.length<3)others=others.concat(shuffle(WORDS.filter(x=>usable(x)&&!others.includes(x))).slice(0,3-others.length));
     const opts=shuffle([cur,...others]);
     $('area').innerHTML=opts.map((o,i)=>'<button class="opt" data-n="'+o[0]+'" onclick="ansChoice(this,'+o[0]+')"><span style="opacity:.55;font-size:.85em;margin-right:.5em">'+(i+1)+'</span>'+(curDir==='kj'?o[2]:o[1])+'</button>').join('');
@@ -271,7 +291,7 @@ function next(){answered=false;const msg=$('msg');msg.className='';msg.innerHTML
     $('area').innerHTML=freeHtml('');
     bindFree();
   }}
-function freeHtml(v){return '<div class="free-row"><input id="ans" autocomplete="off" maxlength="200" placeholder="答えを入力"><button class="btn btn-primary" onclick="ansFree()">回答</button><button class="btn btn-ghost" onclick="ansFree(true)">わからない</button></div><div class="hint"><kbd>Enter</kbd> 回答（空欄なら「わからない」）　<kbd>Esc</kbd> わからない</div>'}
+function freeHtml(v){return '<div class="free-row"><input id="ans" autocomplete="off" maxlength="200" placeholder="答えを入力"><button class="btn btn-primary" onclick="ansFree(false,true)">回答</button><button class="btn btn-ghost" onclick="ansFree(true)">わからない</button></div><div class="err" id="ans-err" role="alert"></div><div class="hint"><kbd>Enter</kbd> 回答（空欄なら「わからない」として不正解に記録）　<kbd>Esc</kbd> わからない</div>'}
 function bindFree(v){const inp=$('ans');if(v)inp.value=v;inp.focus();
   inp.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter')ansFree();if(e.key==='Escape')ansFree(true)}}
 function upd(){$('score').textContent=total?('今回 正解 '+score+' / '+total+'（残り '+(pool.length-idx)+'問）'):''}
@@ -291,15 +311,41 @@ function ansChoice(btn,n){if(answered)return;const ok=n===cur[0];
   document.querySelectorAll('.opt').forEach(b=>b.disabled=true);btn.classList.add(ok?'ok':'ng');
   if(!ok)document.querySelectorAll('.opt').forEach(b=>{if(+b.dataset.n===cur[0])b.classList.add('ok')});
   judge(ok)}
-function norm(s){return s.trim().toLowerCase().replace(/[\s　]/g,'').replace(/[。．.、,]/g,'')}
-function exactOk(v){if(!v)return false;
-  if(curDir==='jk')return norm(v)===norm(cur[1]);
-  const parts=cur[2].split(/[；;、・]/).map(p=>norm(p.replace(/（.*?）/g,'').replace(/\(.*?\)/g,'')));
-  return parts.includes(norm(v))}
+function norm(s){return String(s).normalize('NFKC').toLowerCase().replace(/[\s　]/g,'').replace(/[’‘]/g,"'").replace(/[〜～~]/g,'').replace(/[。．.、，,；;・／/：:]/g,'').replace(/[（）()〔〕【】［］\[\]{}「」『』]/g,'')}
+function stripAnnotations(s){let prev;do{prev=s;s=s.replace(/（[^（）]*）/g,'').replace(/\([^()]*\)/g,'').replace(/〔[^〔〕]*〕/g,'').replace(/【[^【】]*】/g,'').replace(/［[^［］]*］/g,'').replace(/\[[^\[\]]*\]/g,'')}while(s!==prev);return s}
+function meaningVariants(s,stripParticle){
+  const out=new Set();const add=(v,min)=>{const n=norm(v);if(n.length>=(min||1))out.add(n)};
+  add(s);const clean=stripAnnotations(s);add(clean);
+  for(const frag of clean.split(/[；;、，,・／/]/)){
+    add(frag,2);
+    if(stripParticle){
+      const f=frag.trim();let g=null,m;
+      if(m=f.match(/^[AB](?:を|に|が|へ|と|で|から)(.+)$/))g=m[1];
+      else if(/^(?:について|に対して)/.test(f))g=f.replace(/^(?:について|に対して)/,'');
+      else if(/^を/.test(f))g=f.slice(1);
+      else if(m=f.match(/^(?:に|と|から)([一-龠].*)$/))g=m[1];
+      if(g)add(g,2);
+    }
+  }
+  return out;
+}
+function wordVariants(s){
+  const out=new Set();const add=(v,min)=>{const n=norm(v);if(n.length>=(min||1))out.add(n)};
+  add(s);add(stripAnnotations(s));
+  add(s.replace(/【[^】]*】/g,'').replace(/（([^）]*)）/g,(m,c)=>norm(c).length<=2?c:''));
+  for(const m of s.matchAll(/[（【]([^）】]*)[）】]/g))for(const f of m[1].split(/[・、，,／/]/))add(f,2);
+  for(const f of stripAnnotations(s).split(/[・、，,／/]/))add(f,2);
+  return out;
+}
+function exactOk(v){if(!v||!norm(v))return false;
+  if(curDir==='jk')return wordVariants(cur[1]).has(norm(v));
+  return meaningVariants(cur[2],false).has(norm(v))}
 function getKey(){try{return localStorage.getItem('gemini_key')||''}catch(e){return ''}}
 function keyStatus(){$('key-status').textContent=getKey()?'APIキー設定済み：AI採点ON':'APIキー未設定：完全一致判定'}
-function saveKey(){const v=$('apikey').value.trim();if(!v)return;try{localStorage.setItem('gemini_key',v)}catch(e){$('key-status').textContent='APIキーの保存に失敗しました。ブラウザの保存領域（localStorage）を確認してください。';return}$('apikey').value='';keyStatus()}
-function clearKey(){try{localStorage.removeItem('gemini_key')}catch(e){$('key-status').textContent='APIキーの削除に失敗しました。';return}$('apikey').value='';keyStatus()}
+function toggleKey(){const inp=$('apikey'),btn=$('apikey-toggle');const show=inp.type==='password';inp.type=show?'text':'password';btn.textContent=show?'非表示':'表示';btn.setAttribute('aria-pressed',String(show));btn.setAttribute('aria-label',show?'APIキーを非表示':'APIキーを表示');inp.focus()}
+function resetKeyVisibility(){const inp=$('apikey'),btn=$('apikey-toggle');inp.type='password';if(btn){btn.textContent='表示';btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label','APIキーを表示')}}
+function saveKey(){const v=$('apikey').value.trim();if(!v){$('key-status').textContent='APIキーが空欄です。キーを入力してから保存してください。';return}try{localStorage.setItem('gemini_key',v)}catch(e){$('key-status').textContent='APIキーの保存に失敗しました。ブラウザの保存領域（localStorage）を確認してください。';return}$('apikey').value='';resetKeyVisibility();keyStatus()}
+function clearKey(){try{localStorage.removeItem('gemini_key')}catch(e){$('key-status').textContent='APIキーの削除に失敗しました。';return}$('apikey').value='';resetKeyVisibility();keyStatus()}
 let gradingGen=0;
 async function aiGrade(answer,gen){
   const key=getKey();if(!key)return null;
@@ -318,8 +364,9 @@ async function aiGrade(answer,gen){
   }
   return null;
 }
-async function ansFree(dontKnow){
-  if(answered)return;const v=dontKnow?'':$('ans').value;
+async function ansFree(dontKnow,viaButton){
+  if(answered)return;const raw=dontKnow?'':$('ans').value;const v=norm(raw)?raw:'';
+  if(!dontKnow&&!v&&viaButton){const e=$('ans-err');if(e)e.textContent='空欄のままでは回答できません。答えを入力するか、「わからない」を選んでください。';$('ans').focus();return}
   if(exactOk(v)||!v||!getKey()){judge(exactOk(v));return}
   const area=$('area');
   area.innerHTML='<div class="hint">AI採点中…</div><button class="btn btn-ghost" id="stop-grade">■ 採点を止めて入力に戻る (Esc)</button>';
