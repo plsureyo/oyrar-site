@@ -266,7 +266,7 @@ function render(){
 }
 let lastTo=-1;
 function renderHand(el,hi){
-  el.querySelectorAll('.pc,.cnt').forEach(e=>e.remove());
+  [...el.children].forEach(c=>{if(!c.classList.contains('who'))c.remove()});
   const wrap=document.createElement('span');wrap.style.display='contents';
   for(let t=7;t>=1;t--){const c=st.hands[hi][t];if(!c)continue;
     const holder=document.createElement('span');holder.className='pc '+(t>=6?'szB':t>=4?'szG':t>=2?'szN':'szP');holder.style.position='relative';
