@@ -42,6 +42,15 @@ button.on{background:#a5c8ff;color:#0a1430}
 #promo{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:5}
 #promo .box{background:#101d42;border:1px solid rgba(165,200,255,.4);border-radius:16px;padding:22px;text-align:center}
 #promo button{margin:6px;font-size:17px}
+.sq.mate-king{background:rgba(220,40,40,.55);box-shadow:inset 0 0 0 3px #c81e1e;animation:matePulse .7s ease-in-out infinite alternate}
+@keyframes matePulse{from{box-shadow:inset 0 0 0 3px #c81e1e}to{box-shadow:inset 0 0 0 5px #ff5a5a,0 0 14px rgba(255,60,60,.9)}}
+#mate{display:none;position:absolute;inset:0;align-items:center;justify-content:center;pointer-events:none;z-index:3}
+#mate span{font-size:clamp(64px,18vw,120px);font-weight:900;letter-spacing:.08em;color:#fff;text-shadow:0 0 18px rgba(220,40,40,.95),0 4px 0 #8f1212,0 8px 24px rgba(0,0,0,.55);background:rgba(160,20,20,.45);border:3px solid rgba(255,120,120,.8);border-radius:20px;padding:6px 34px 12px}
+#mate.show{display:flex}
+#mate.show span{animation:matePop 1.7s ease forwards}
+@keyframes matePop{0%{transform:scale(.3) rotate(-4deg);opacity:0}18%{transform:scale(1.15) rotate(1deg);opacity:1}30%{transform:scale(1) rotate(0)}78%{transform:scale(1);opacity:1}100%{transform:scale(1.04);opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#mate.show span{animation:none}.sq.mate-king{animation:none}}
+
 </style></head><body><main>
 <div style="text-align:left;margin-bottom:8px"><a href="index.html" style="color:#a5c8ff;font-size:14px;text-decoration:none">← トップへ戻る</a></div>
 <h1>ランダム詰将棋</h1>
@@ -50,7 +59,7 @@ button.on{background:#a5c8ff;color:#0a1430}
 <div id=msg></div>
 <div id=hist></div>
 <div class=hand id=handG><span class=who>玉方<br>持駒</span></div>
-<div style="display:grid;grid-template-columns:repeat(9,1fr);text-align:center;font-size:11px;color:#9db4dd;margin-bottom:2px"><span>9</span><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div><div style="position:relative"><div id=board></div><div id=taStart style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:#050914;z-index:4;border-radius:6px"><button id=taStartBtn style="font-size:22px;padding:16px 36px">スタート</button></div><div id=miss style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:180px;font-weight:700;color:rgba(255,60,60,.85);pointer-events:none;z-index:3">✕</div></div>
+<div style="display:grid;grid-template-columns:repeat(9,1fr);text-align:center;font-size:11px;color:#9db4dd;margin-bottom:2px"><span>9</span><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div><div style="position:relative"><div id=board></div><div id=taStart style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:#050914;z-index:4;border-radius:6px"><button id=taStartBtn style="font-size:22px;padding:16px 36px">スタート</button></div><div id=miss style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:180px;font-weight:700;color:rgba(255,60,60,.85);pointer-events:none;z-index:3">✕</div><div id=mate><span>詰み！</span></div></div>
 <div class=hand id=handS><span class=who>攻方<br>持駒</span></div>
 <div class=controls>
 <button id=next>次の問題</button>
@@ -203,8 +212,10 @@ const PROBLEMS={"3":[{"s":"ln3+N2l/6G2/2pp1PSpk/p5G2/1p2Sp2p/Ps6P/4P4/3RK4/L7L b
 const $=id=>document.getElementById(id);
 let depth=5;try{depth=+(localStorage.getItem('tsume_depth')||5)}catch(e){}
 if(!PROBLEMS[depth])depth=5;
-let prob=null,st=null,node=null,sel=null,history=[],snapshots=[],finished=false,showing=false,busy=false,gen=0,probSeq=0,replyTimer=null,missTimer=null,solvedTimer=null;
+let prob=null,st=null,node=null,sel=null,history=[],snapshots=[],finished=false,showing=false,busy=false,gen=0,probSeq=0,replyTimer=null,missTimer=null,solvedTimer=null,mateKing=-1;
 function hidePromo(){$('promo').style.display='none'}
+function hideMate(){mateKing=-1;const m=$('mate');if(m){m.classList.remove('show');}}
+function showMate(){if(taMode)return;mateKing=st.b.indexOf(-8);const m=$('mate');m.classList.remove('show');void m.offsetWidth;m.classList.add('show');}
 function setBusy(v){busy=v;['next','retry','undo','answer','modeN','modeTA'].forEach(id=>$(id).disabled=v);document.querySelectorAll('#depths button').forEach(b=>b.disabled=v)}
 function clearTimers(){clearTimeout(replyTimer);clearTimeout(missTimer);clearTimeout(solvedTimer);replyTimer=missTimer=solvedTimer=null}
 const depthsEl=$('depths');
@@ -237,7 +248,7 @@ function drawFromBag(){
   return arr[taBag.pop()];
 }
 function newProblem(){
-  gen++;clearTimers();setBusy(false);hidePromo();$('miss').style.display='none';taLock=false;
+  gen++;clearTimers();setBusy(false);hidePromo();hideMate();$('miss').style.display='none';taLock=false;
   const arr=PROBLEMS[depth];let np;
   if(taMode&&taRunning){np=drawFromBag();}
   else{do{np=arr[(Math.random()*arr.length)|0];}while(arr.length>1&&np===prob);}
@@ -256,6 +267,7 @@ function render(){
     if(sel&&sel.from===i)d.classList.add('sel');
     if(dsts.includes(i))d.classList.add('dst');
     if(history.length&&lastTo===i)d.classList.add('last');
+    if(i===mateKing)d.classList.add('mate-king');
     const p=st.b[i];
     if(p){const pc=document.createElement('div');const at=Math.abs(p)%16;pc.className='pc '+(at===8?'szK':at>=6?'szB':at>=4?'szG':at>=2?'szN':'szP')+(p<0?' gote':'')+(Math.abs(p)>16?' prom':'');
       pc.textContent=KANJI2[Math.abs(p)];d.appendChild(pc);}
@@ -311,7 +323,7 @@ function tryMove(m){
   history.push(moveName(st,m,1));lastTo=m.to;
   st=apply(st,m,1);
   const def=opt[1];
-  if(!def.length){finished=true;node=null;rkSolved();msg('詰み！正解です 🎉');render();return;}
+  if(!def.length){finished=true;node=null;rkSolved();msg('詰み！正解です 🎉');showMate();render();return;}
   node=null;setBusy(true);render();msg('玉方の応手…');
   const g0=gen;
   replyTimer=setTimeout(()=>{
@@ -333,12 +345,12 @@ function rkReset(){}
 function rkSolved(){if(probSeq===countedSeq)return;countedSeq=probSeq;if(taMode&&taRunning){taCount++;taUI();const g0=gen;solvedTimer=setTimeout(()=>{if(g0===gen&&taMode&&taRunning)newProblem();},600);}}
 function taStop(){taRunning=false;clearInterval(taTimer);}
 function taMiss(){if(!(taMode&&taRunning))return;taLock=true;$('miss').style.display='flex';const g0=gen;missTimer=setTimeout(()=>{if(g0!==gen)return;$('miss').style.display='none';taLock=false;if(taMode&&taRunning)newProblem();},1000);}
-function taFinish(){gen++;clearTimers();setBusy(false);hidePromo();taLock=false;$('miss').style.display='none';taStop();finished=true;msg('終了！正解 '+taCount+'問');rkScore=taCount;rkName.value=(()=>{try{return localStorage.nickname||''}catch(e){return''}})();rkBtn.disabled=taCount===0;rkMsg.textContent='';rkForm.style.display='block';render();}
+function taFinish(){gen++;clearTimers();setBusy(false);hidePromo();hideMate();taLock=false;$('miss').style.display='none';taStop();finished=true;msg('終了！正解 '+taCount+'問');rkScore=taCount;rkName.value=(()=>{try{return localStorage.nickname||''}catch(e){return''}})();rkBtn.disabled=taCount===0;rkMsg.textContent='';rkForm.style.display='block';render();}
 function taStart(){if(taMode&&(taRunning||!finished))return;taBag=[];taBagDepth=null;taMode=true;taCount=0;taLeft=180;taRunning=false;taLock=false;$('miss').style.display='none';countedSeq=-1;
   $('modeN').classList.remove('on');$('modeTA').classList.add('on');$('taInfo').style.display='block';
   $('rk').style.display='block';rkForm.style.display='none';rkGame='tsume-ta-'+depth;rkLoad();
   $('answer').style.display='none';$('undo').style.display='none';$('retry').style.display='none';$('next').textContent='スキップ（-1秒）';
-  taUI();gen++;clearTimers();setBusy(false);hidePromo();prob=null;node=null;sel=null;history=[];snapshots=[];finished=false;showing=false;lastTo=-1;$('board').innerHTML='';$('hist').textContent='';document.querySelectorAll('#handG .pc,#handG .cnt,#handS .pc,#handS .cnt').forEach(e=>e.remove());document.querySelectorAll('#depths button').forEach(b=>b.classList.toggle('on',+b.dataset.d===depth));$('taStart').style.display='flex';msg('タイムアタック（3分）。準備ができたらスタート');}
+  taUI();gen++;clearTimers();setBusy(false);hidePromo();hideMate();prob=null;node=null;sel=null;history=[];snapshots=[];finished=false;showing=false;lastTo=-1;$('board').innerHTML='';$('hist').textContent='';document.querySelectorAll('#handG .pc,#handG .cnt,#handS .pc,#handS .cnt').forEach(e=>e.remove());document.querySelectorAll('#depths button').forEach(b=>b.classList.toggle('on',+b.dataset.d===depth));$('taStart').style.display='flex';msg('タイムアタック（3分）。準備ができたらスタート');}
 function taBegin(){if(!taMode||taRunning)return;taRunning=true;$('taStart').style.display='none';newProblem();clearInterval(taTimer);
   taDeadline=Date.now()+taLeft*1000;taTimer=setInterval(()=>{taLeft=Math.max(0,Math.ceil((taDeadline-Date.now())/1000));taUI();if(taLeft<=0)taFinish();},250);}
 function taEnd(){gen++;clearTimers();setBusy(false);hidePromo();taMode=false;taStop();taLock=false;$('miss').style.display='none';$('modeTA').classList.remove('on');$('modeN').classList.add('on');
@@ -347,18 +359,18 @@ function taEnd(){gen++;clearTimers();setBusy(false);hidePromo();taMode=false;taS
 $('modeTA').onclick=taStart;$('taStartBtn').onclick=taBegin;$('modeN').onclick=()=>{if(taMode)taEnd();};
 $('next').onclick=()=>{if(busy)return;hidePromo();if(taMode&&(!taRunning||taLock||finished))return;if(taMode&&taRunning){taDeadline-=1000;taLeft=Math.max(0,Math.ceil((taDeadline-Date.now())/1000));taUI();if(taLeft<=0){taFinish();return;}}newProblem();};
 $('retry').onclick=()=>{
-  if(busy||!prob)return;gen++;clearTimers();hidePromo();
+  if(busy||!prob)return;gen++;clearTimers();hidePromo();hideMate();
   st=parseSFEN(prob.s);node=prob.t;sel=null;history=[];snapshots=[];finished=false;showing=false;lastTo=-1;
   msg(depth+'手詰め。攻方の番です');render();
 };
 $('undo').onclick=()=>{
   if(busy)return;hidePromo();
-  const s=snapshots.pop();if(!s)return;gen++;clearTimers();
+  const s=snapshots.pop();if(!s)return;gen++;clearTimers();hideMate();
   st=s.st;node=s.node;history=s.history;lastTo=s.lastTo;finished=false;showing=false;sel=null;
   msg('攻方の番です');render();
 };
 $('answer').onclick=()=>{
-  if(busy||showing||!prob)return;hidePromo();if(!finished)rkReset();showing=true;finished=true;
+  if(busy||showing||!prob)return;hidePromo();hideMate();if(!finished)rkReset();showing=true;finished=true;
   // longest line from current node (or root if finished)
   let n=node||prob.t;let s=node?clone(st):parseSFEN(prob.s);
   const line=[];let side=1;
