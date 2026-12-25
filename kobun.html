@@ -62,6 +62,12 @@ kbd{font-family:inherit;background:#f1f5f9;border:1px solid #cbd5e1;border-botto
 #prev{font-size:.95em}#prev .label{font-size:.78em;color:var(--sub);font-weight:700;letter-spacing:.06em}
 #msg .btn{margin-top:.7em}
 #score{color:#cbd5e1;text-align:center;font-size:.92em;min-height:1.4em}
+.quiz-foot{margin-top:1em;text-align:right}.quiz-foot .btn{padding:.45em 1.1em;font-size:.88em}
+.result-rate{text-align:center;font-weight:800;font-size:1.25em;margin:.2em 0 .6em}
+.result-note{text-align:center;color:var(--sub)}
+.miss-head{font-weight:800;margin:1em 0 .4em}
+.miss-list{margin:0;padding-left:1.4em;line-height:1.8;max-height:16em;overflow:auto}
+.result-btns{display:flex;gap:.6em;justify-content:center;flex-wrap:wrap;margin-top:1em}
 .progress-head{display:flex;justify-content:space-between;align-items:baseline;gap:1em;flex-wrap:wrap}
 .progress-head .title{font-weight:800}.progress-head .note{font-size:.78em;color:var(--sub)}
 .ringwrap{display:flex;align-items:center;gap:1.1em;margin:.9em 0}
@@ -89,7 +95,7 @@ footer{text-align:center;color:#94a3b8;font-size:.8em;margin-top:1.4em}
 <p>範囲・方向・形式を選んで開始。進捗はこのブラウザに保存されます。</p></header>
 <div class="layout">
 <main>
-<section class="card">
+<section class="card" id="settings">
   <div class="tabs" id="range-tabs">
     <button class="tab on" data-mode="number">番号範囲</button>
     <button class="tab" data-mode="pos">品詞編</button>
@@ -129,6 +135,7 @@ footer{text-align:center;color:#94a3b8;font-size:.8em;margin-top:1.4em}
   <div class="qmeta"><span class="tag" id="qtag"></span><span id="qcount"></span></div>
   <div class="qbar"><i id="qfill" style="width:0%"></i></div>
   <div id="word"></div><div id="area"></div><div id="msg"></div><div id="prev"></div>
+  <div class="quiz-foot" id="quiz-foot"><button class="btn btn-ghost" type="button" onclick="quitQuiz()">設定へ戻る（中断）</button></div>
 </section>
 <p id="score"></p>
 
@@ -172,7 +179,7 @@ const WORDS=[[1,"あいなし","つまらない、筋違いだ、むやみに、
 const POSLIST=["動詞", "形容詞", "形容動詞", "名詞", "副詞", "連語", "感動詞", "助詞", "その他"];
 const COLLIDE={}; "1:12,144,173,212,359;2:303;4:207,327;5:207;6:136;7:76,144,158,381;8:24,63,66,155,184,209,244,279,288,290,298,329;9:264;10:47,133,286,320,321;11:104;12:1,144,359;13:37,88,139,163,275,305,342,345,368;14:18,89,364;15:347,358;16:207,260,337,351,352;18:14,118,183,184,287,340;19:29,132,337,371;20:207,326,327;21:58,133,213,219,383;22:156;23:29,31,58,139,148,173,305,337;24:8,144,150,298,303;26:77;27:134;29:19,23,30,34,37,47,96,106,132,145,157,172,176,177,183,195,199,200,205,206,208,235,243,253,267,270,287,290,295,300,337,357,368,370,371,372,373;30:29,337;31:23,124,148;32:81,82,207;34:29,337;35:36;36:35,179,207,309;37:13,29,79,85,119,163,275,290,330,333,337,342,357,368;38:40,41;39:43,71,75,76,157,162,266;40:38,41;41:38,40;42:176,220;43:39;44:100,175,217,289;45:134,201,309,350;46:51,75,169,220,361;47:10,29,337;48:121,155,204,207,379;49:236;50:254;51:46,66,149,156,169,179,220,361;52:57;53:75,179,273;54:76,79,126,132,159,179,367;56:207;57:52;58:21,23,87,133,139,213,219,305,383;59:329;60:61;61:60;62:190;63:8,353;64:101,378;66:8,51,156,169,179,353,361;68:207;69:151,164,208,347,358,371;70:207;71:39,76,158,159,248,342,381;72:106,165;73:166;75:39,46,53,220;76:7,39,54,71,126,144,158,159,381;77:26,350;78:108,146,221;79:37,54,85,119,132,141,290,330,333,367,375;80:336;81:32,82,207;82:32,81,207;83:200,329;85:37,79,119,290,317,330,333,357;87:58;88:13,275,317,342,357;89:14,207;92:155;93:207;94:207,335;95:102,216,285;96:29,157,337;97:207,216,258,299;98:169;100:44,289;101:64,378;102:95,109,153,285,334;103:225,272;104:11,119;106:29,72,165,337;108:78,146,221;109:102,153;110:271;111:158,161,170;112:207,234;113:271,274;116:125;117:207,382;118:18,184;119:37,79,85,104,156,181,209,218,290,317,330,333;120:207;121:48,204,207;123:182;124:31,148;125:116;126:54,76,159,288,313,342;127:243,314;130:232;132:19,29,54,79,163,269,337,367,371,375;133:10,21,58,213,219,383;134:27,45,201,207,309;136:6;137:227,307;138:147,221,240,306,310;139:13,23,58,305;141:79,317,357;142:317,357;143:337,378;144:1,7,12,24,76,158,180,303,359,381;145:29,337;146:78,108,305;147:138,310;148:23,31,124;149:51;150:24,298;151:69,153,172,305;153:102,109,151,172,305,334;154:382;155:8,48,92,277,379;156:22,51,66,119,169,179,353,361;157:29,39,96,207,266,337;158:7,71,76,111,144,159,161,248,330,342,381;159:54,71,76,126,158,248,342,381;161:111,158,330;162:39,266;163:13,37,132,269,368;164:69,347,358,371;165:72,106;166:73;168:305;169:46,51,66,98,156,220,353,361;170:111,276;172:29,151,153,305,337;173:1,23,212,222,347,358,359,377;174:207;175:44,289;176:29,42,220,337;177:29,317,337,357;179:36,51,53,54,66,156,185,186,188,192,195,196,199,273,309,361;180:144,381;181:119,209,218,317,330,333;182:123,299;183:18,29,287,337,357;184:8,18,118;185:179,273,289;186:179,187,305,341;187:186,316,341;188:179;189:207,240,292,307,311;190:62;191:247;192:179;194:202,207;195:29,179,337;196:179,242;199:29,179,337;200:29,83,297,329,337;201:45,134,207,309;202:194,245;204:48,121,207;205:29,287,337;206:29,337;207:4,5,16,20,32,36,48,56,68,70,81,82,89,93,94,97,112,117,120,121,134,157,174,189,194,201,204,210,229,232,234,236,238,240,245,252,258,260,264,278,283,292,304,307,308,311,312,316,319,324,326,327,331,335,337,338,344,351,352,354,356,379,382;208:29,69,337;209:8,119,181,218,317,329,330,333,381;210:207,337;211:249,381;212:1,173;213:21,58,133,219,383;214:259,319,341;215:238;216:95,97,258,299;217:44,289;218:119,181,209,317,330,333;219:21,58,133,213,383;220:42,46,51,75,169,176,361;221:78,108,138,310;222:173,347,358,359;223:314,376;225:103;227:137,240,307;228:230;229:207;230:228;232:130,207,233;233:232;234:112,207;235:29,337;236:49,207,239,305;237:238;238:207,215,237;239:236,297;240:138,189,207,227,292,306,310;242:196,364;243:29,127,314,337,373;244:8,290;245:202,207;247:191;248:71,158,159,250,342,381;249:211,381;250:248;251:358;252:207;253:29,337;254:50,259;258:97,207,216;259:214,254,341;260:16,207,268,337,351,352;261:262;262:261,288;264:9,207,308;266:39,157,162;267:29,337;268:260;269:132,163;270:29,337;271:110,113,274;272:103;273:53,179,185,289;274:113,271;275:13,37,88,317,342,357;276:170;277:155;278:207,316;279:8,281,313;281:279;283:207;285:95,102;286:10;287:18,29,183,205,337;288:8,126,262,313;289:44,100,175,185,217,273;290:8,29,37,79,85,119,244,330,333,337,357;292:189,207,240;295:29,337;297:200,239;298:8,24,150;299:97,182,216;300:29,337;303:2,24,144;304:207;305:13,23,58,139,146,151,153,168,172,186,236;306:138,240,310;307:137,189,207,227,311;308:207,264;309:36,45,134,179,201,350;310:138,147,221,240,306;311:189,207,307;312:207;313:126,279,288,384;314:127,223,243;315:379;316:187,207,278,341;317:85,88,119,141,142,177,181,209,218,275,330,333,357;319:207,214,337,341;320:10,321;321:10,320;324:207,344,356;326:20,207,327;327:4,20,207,326;329:8,59,83,200,209;330:37,79,85,119,158,161,181,209,218,290,317,333;331:207;333:37,79,85,119,181,209,218,290,317,330;334:102,153;335:94,207;336:80;337:16,19,23,29,30,34,37,47,96,106,132,143,145,157,172,176,177,183,195,199,200,205,206,207,208,210,235,243,253,260,267,270,287,290,295,300,319,351,352,357,368,370,371,372,373,378,379;338:207;340:18;341:186,187,214,259,316,319;342:13,37,71,88,126,158,159,248,275,381;344:207,324,356;345:13;347:15,69,164,173,222,358,359,371;350:45,77,309;351:16,207,260,337,352;352:16,207,260,337,351,361;353:63,66,156,169;354:207;355:356;356:207,324,344,355;357:29,37,85,88,141,142,177,183,275,290,317,337;358:15,69,164,173,222,251,347,359,371;359:1,12,144,173,222,347,358;361:46,51,66,156,169,179,220,352;364:14,242;367:54,79,132,375;368:13,29,37,163,337;370:29,337;371:19,29,69,132,164,337,347,358;372:29,337;373:29,243,337;375:79,132,367;376:223;377:173;378:64,101,143,337;379:48,155,207,315,337;381:7,71,76,144,158,159,180,209,211,248,249,342;382:117,154,207;383:21,58,133,213,219;384:313".split(";").filter(Boolean).forEach(s=>{const i=s.indexOf(":");COLLIDE[s.slice(0,i)]=new Set(s.slice(i+1).split(",").map(Number))});
 const $=id=>document.getElementById(id);
-let pool=[],rangePool=[],sessionActive=false,idx=0,score=0,total=0,cur=null,curDir='kj',curFmt='choice',answered=false,rangeMode='number',statMode='all';
+let pool=[],rangePool=[],sessionActive=false,idx=0,score=0,total=0,cur=null,curDir='kj',curFmt='choice',answered=false,rangeMode='number',statMode='all',sessionWrong=[],lastSettings=null;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function parseNumberRange(max){
   const fs=$('from').value.trim(),ts=$('to').value.trim();
@@ -269,11 +276,11 @@ function start(){gradingGen++;sessionActive=false;const p=updatePoolInfo();if(p.
   rangePool=[...p.words];
   pool=$('order').value==='seq'?[...p.words].sort((a,b)=>a[0]-b[0]):shuffle([...p.words]);
   const cs=$('count').value.trim();if(cs)pool=pool.slice(0,+cs);
-  idx=0;score=0;total=0;sessionActive=true;$('prev').className='';$('prev').innerHTML='';
+  idx=0;score=0;total=0;sessionWrong=[];lastSettings=captureSettings();sessionActive=true;$('prev').className='';$('prev').innerHTML='';$('quiz-foot').style.display='';
   $('quiz').style.display='block';next();$('quiz').scrollIntoView({behavior:'smooth',block:'start'})}
 function next(){answered=false;const msg=$('msg');msg.className='';msg.innerHTML='';$('prev').style.display='';
-  if(idx>=pool.length){sessionActive=false;$('word').textContent='終了';$('word').className='';$('qtag').textContent='結果';$('qcount').textContent='';$('qfill').style.width='100%';
-    $('area').innerHTML='<div style="text-align:center"><button class="btn btn-primary" onclick="start()">もう一度</button></div>';upd();return}
+  if(idx>=pool.length){sessionActive=false;$('word').textContent='終了';$('word').className='';$('qtag').textContent='結果';$('qcount').textContent='';$('qfill').style.width='100%';$('quiz-foot').style.display='none';
+    showResult();upd();return}
   cur=pool[idx++];const d=$('dir').value;curDir=d==='mix'?(Math.random()<.5?'kj':'jk'):d;
   const fm=$('fmt').value;curFmt=fm==='mix'?(Math.random()<.5?'choice':'free'):fm;
   $('qtag').textContent=(curDir==='kj'?'古語→現代語':'現代語→古語')+' ・ '+(curFmt==='choice'?'4択':'記述')+' ・ No.'+cur[0]+' ・ '+cur[3];
@@ -294,11 +301,29 @@ function next(){answered=false;const msg=$('msg');msg.className='';msg.innerHTML
 function freeHtml(v){return '<div class="free-row"><input id="ans" autocomplete="off" maxlength="200" placeholder="答えを入力"><button class="btn btn-primary" onclick="ansFree(false,true)">回答</button><button class="btn btn-ghost" onclick="ansFree(true)">わからない</button></div><div class="err" id="ans-err" role="alert"></div><div class="hint"><kbd>Enter</kbd> 回答（空欄なら「わからない」として不正解に記録）　<kbd>Esc</kbd> わからない</div>'}
 function bindFree(v){const inp=$('ans');if(v)inp.value=v;inp.focus();
   inp.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter')ansFree();if(e.key==='Escape')ansFree(true)}}
-function upd(){$('score').textContent=total?('今回 正解 '+score+' / '+total+'（残り '+(pool.length-idx)+'問）'):''}
+function upd(){$('score').textContent=pool.length?('今回 正解 '+score+' / '+total+'（残り '+Math.max(0,pool.length-total)+'問）'):''}
+function captureSettings(){return{mode:rangeMode,fields:[...document.querySelectorAll('#settings input,#settings select')].map(el=>({value:el.value,checked:el.checked}))}}
+function retryQuiz(){if(lastSettings){const els=document.querySelectorAll('#settings input,#settings select');lastSettings.fields.forEach((f,i)=>{const el=els[i];if(!el)return;if(el.type==='checkbox'||el.type==='radio')el.checked=f.checked;else el.value=f.value});setMode(lastSettings.mode)}start()}
+function quitQuiz(){gradingGen++;sessionActive=false;pool=[];idx=0;cur=null;answered=false;
+  $('quiz').style.display='none';$('area').innerHTML='';$('msg').className='';$('msg').innerHTML='';$('prev').className='';$('prev').innerHTML='';$('prev').style.display='';upd();updatePoolInfo();
+  $('settings').scrollIntoView({behavior:'smooth',block:'start'})}
+function showResult(){const area=$('area');area.innerHTML='';
+  const rate=document.createElement('div');rate.className='result-rate';
+  rate.textContent=total?('正答率 '+Math.round(score/total*100)+'%（'+score+' / '+total+'問）'):'正答率 -%（0 / 0問）';
+  area.appendChild(rate);
+  if(sessionWrong.length){const head=document.createElement('div');head.className='miss-head';head.textContent='間違えた単語（'+sessionWrong.length+'問）';area.appendChild(head);
+    const ul=document.createElement('ul');ul.className='miss-list';
+    for(const w of sessionWrong){const li=document.createElement('li');li.textContent='No.'+w.no+' '+w.q+' → '+w.a;ul.appendChild(li)}
+    area.appendChild(ul)}
+  else{const note=document.createElement('div');note.className='result-note';note.textContent=total?'全問正解です。間違えた単語はありません。':'出題された問題はありません。';area.appendChild(note)}
+  const btns=document.createElement('div');btns.className='result-btns';
+  const retry=document.createElement('button');retry.className='btn btn-primary';retry.type='button';retry.textContent='同じ設定で再挑戦';retry.onclick=retryQuiz;btns.appendChild(retry);
+  const back=document.createElement('button');back.className='btn btn-ghost';back.type='button';back.textContent='設定へ戻る';back.onclick=quitQuiz;btns.appendChild(back);
+  area.appendChild(btns)}
 function judge(ok){if(answered)return;answered=true;total++;if(ok)score++;
   const pr=prog[curFmt];
   if(ok){pr.ok++;pr.learned[cur[0]]=1;delete pr.missed[cur[0]]}
-  else{pr.ng++;delete pr.learned[cur[0]];pr.missed[cur[0]]=1}
+  else{pr.ng++;delete pr.learned[cur[0]];pr.missed[cur[0]]=1;sessionWrong.push({no:cur[0],q:curDir==='kj'?cur[1]:cur[2],a:curDir==='kj'?cur[2]:cur[1]})}
   pr.history.push([Date.now(),ok?1:0]);if(pr.history.length>200)pr.history=pr.history.slice(-200);
   saveProg();showProg();upd();
   $('qfill').style.width=(idx/pool.length*100)+'%';
@@ -370,7 +395,7 @@ async function ansFree(dontKnow,viaButton){
   if(exactOk(v)||!v||!getKey()){judge(exactOk(v));return}
   const area=$('area');
   area.innerHTML='<div class="hint">AI採点中…</div><button class="btn btn-ghost" id="stop-grade">■ 採点を止めて入力に戻る (Esc)</button>';
-  const stop=()=>{gradingGen++;document.removeEventListener('keydown',escHandler);area.innerHTML=freeHtml(v);bindFree(v)};
+  const stop=()=>{if(!sessionActive)return;gradingGen++;document.removeEventListener('keydown',escHandler);area.innerHTML=freeHtml(v);bindFree(v)};
   const escHandler=e=>{if(e.key==='Escape'&&!e.isComposing)stop()};
   $('stop-grade').onclick=stop;document.addEventListener('keydown',escHandler);
   const gen=++gradingGen;

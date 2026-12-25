@@ -14,7 +14,10 @@ img{max-width:100%;border:1px solid rgba(165,200,255,.35);border-radius:12px;bac
 .note{background:rgba(249,171,0,.14);border-left:5px solid #f9ab00;padding:12px 16px;border-radius:8px}
 .danger{background:rgba(217,48,37,.16);border-left:5px solid #d93025;padding:12px 16px;border-radius:8px}
 code{background:rgba(255,255,255,.12);padding:.1em .4em;border-radius:4px}
-.back{display:inline-block;margin-bottom:1em}</style>
+.back{display:inline-block;margin-bottom:1em}
+.footer-nav{margin-top:2.5em;padding-top:1.2em;border-top:1px solid rgba(165,200,255,.35);display:flex;gap:12px;flex-wrap:wrap}
+.footer-nav a{display:inline-block;padding:10px 20px;border:1px solid rgba(165,200,255,.55);border-radius:999px;text-decoration:none;font-weight:700}
+.footer-nav a:hover{background:rgba(165,200,255,.16)}</style>
 </head>
 <body>
 <a class="back" href="index.html">← oyrar.loc.cc</a>
@@ -79,5 +82,6 @@ code{background:rgba(255,255,255,.12);padding:.1em .4em;border-radius:4px}
 <li><strong>プロジェクト名が受け付けられない</strong>: 英小文字・数字・ハイフンだけで入力してください（例: <code>my-quiz-key</code>）。日本語やスペースは使えません。</li>
 <li><strong>採点でエラーになる</strong>: キーの貼り間違い、無料枠の上限、モデルの混雑が主な原因です。少し待って再試行してください。</li>
 </ul>
+<nav class="footer-nav" aria-label="戻りリンク"><a href="index.html">← トップへ戻る</a><a href="index.html#study">← 学習ページへ</a></nav>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});</script></body>
 </html>
