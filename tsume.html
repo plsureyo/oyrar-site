@@ -363,17 +363,17 @@ $('answer').onclick=()=>{
   let n=node||prob.t;let s=node?clone(st):parseSFEN(prob.s);
   const line=[];let side=1;
   while(n&&n.length){
-    let best=null,bestD=-1;
+    let best=null,bestD=-2;
     for(const[u,def]of n){const dd=def.length?Math.max(...def.map(([du,sub])=>treeDepth(sub))):-1;
       if(dd>bestD){bestD=dd;best=[u,def];}}
     const m=usiToMove(best[0]);line.push(moveName(s,m,side));s=apply(s,m,side);
     if(!best[1].length)break;
-    let bd2=null,bdD=-1;
+    let bd2=null,bdD=-2;
     for(const[du,sub]of best[1]){const dd=treeDepth(sub);if(dd>bdD){bdD=dd;bd2=[du,sub];}}
     const dm=usiToMove(bd2[0]);line.push(moveName(s,dm,-side));s=apply(s,dm,-side);
     n=bd2[1];
   }
-  msg('答え: '+line.join(' '));
+  msg('答え: '+line.join(' ')+'　（「最初から」で再挑戦、「次の問題」で次へ）');
 };
 rkName.onkeydown=e=>{if(e.key==='Enter')rkBtn.click()};
 newProblem();
