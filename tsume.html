@@ -51,7 +51,7 @@ button.on{background:#a5c8ff;color:#0a1430}
 @keyframes matePop{0%{transform:scale(.3) rotate(-4deg);opacity:0}18%{transform:scale(1.15) rotate(1deg);opacity:1}30%{transform:scale(1) rotate(0)}78%{transform:scale(1);opacity:1}100%{transform:scale(1.04);opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#mate.show span{animation:none}.sq.mate-king{animation:none}}
 
-</style></head><body><main>
+button:disabled{opacity:.45;cursor:default}</style></head><body><main>
 <div style="text-align:left;margin-bottom:8px"><a href="index.html" style="color:#a5c8ff;font-size:14px;text-decoration:none">← トップへ戻る</a></div>
 <h1>ランダム詰将棋</h1>
 <p class=sub>実戦型詰将棋。攻方は下側、毎手王手で詰ませよう。</p>
@@ -216,7 +216,7 @@ let prob=null,st=null,node=null,sel=null,history=[],snapshots=[],finished=false,
 function hidePromo(){$('promo').style.display='none'}
 function hideMate(){mateKing=-1;const m=$('mate');if(m){m.classList.remove('show');}}
 function showMate(){if(taMode)return;mateKing=st.b.indexOf(-8);const m=$('mate');m.classList.remove('show');void m.offsetWidth;m.classList.add('show');}
-function setBusy(v){busy=v;['next','retry','undo','answer','modeN','modeTA'].forEach(id=>$(id).disabled=v);document.querySelectorAll('#depths button').forEach(b=>b.disabled=v)}
+function setBusy(v){busy=v;['next','retry','undo','answer','modeN','modeTA'].forEach(id=>$(id).disabled=v);document.querySelectorAll('#depths button').forEach(b=>b.disabled=v||(taMode&&taRunning))}
 function clearTimers(){clearTimeout(replyTimer);clearTimeout(missTimer);clearTimeout(solvedTimer);replyTimer=missTimer=solvedTimer=null}
 const depthsEl=$('depths');
 for(const d of [3,5,7,9,11]){
@@ -291,14 +291,14 @@ function renderHand(el,hi){
   }
 }
 function legalDests(s){
-  return genMoves(st,1).filter(m=>s.from===-1?(m.from===-1&&m.drop===s.drop):m.from===s.from).map(m=>m.to);
+  return genMoves(st,1).filter(m=>s.from===-1?(m.from===-1&&m.drop===s.drop&&isCheckMove(st,m,1)):m.from===s.from).map(m=>m.to);
 }
 function onSquare(i){
   if(busy||finished||showing||taLock)return;
   const p=st.b[i];
   if(sel&&sel.from===i){sel=null;render();return;}
   if(sel){
-    const cands=genMoves(st,1).filter(m=>m.to===i&&(sel.from===-1?(m.from===-1&&m.drop===sel.drop):m.from===sel.from));
+    const cands=genMoves(st,1).filter(m=>m.to===i&&(sel.from===-1?(m.from===-1&&m.drop===sel.drop&&isCheckMove(st,m,1)):m.from===sel.from));
     if(cands.length===1){tryMove(cands[0]);return;}
     if(cands.length>1){
       $('promo').style.display='flex';
@@ -337,7 +337,7 @@ function tryMove(m){
     msg('攻方の番です（あと'+treeDepth(node)+'手）');render();
   },450);
 }
-const RK='https://oyrar-ranking.oyrar.workers.dev',esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let rkDone=0,rkScore=0,rkGame='tsume-streak';function rkLoad(){fetch(RK+'/scores?game='+rkGame).then(r=>r.json()).then(d=>rkList.innerHTML=d.scores.slice(0,10).map((s,i)=>`<div><span>${i+1}. ${esc(s.name)}</span><b>${Number(s.score)||0}問</b></div>`).join('')||'まだ登録がありません').catch(()=>rkList.textContent='読み込めませんでした')}function rkShow(s){rkScore=s;rkName.value=(()=>{try{return localStorage.nickname||''}catch(e){return''}})();rkBtn.disabled=false;rkMsg.textContent='';rkForm.style.display='block'}async function rkPost(game,name,score){score=Math.floor(score);name=String(name).trim().slice(0,20);const ts=Date.now(),nonce=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');const _a=[87, 28, 34, 124, 74, 49, 57, 5, 93, 22, 118, 45, 21, 49, 62, 84, 1, 79, 47, 41, 18, 59, 104, 4, 80, 27, 38, 120, 64, 60, 62, 83, 92, 74, 36, 120, 23, 58, 105, 82, 7, 29, 116, 124, 69, 105, 109, 84, 83, 26, 37, 124, 16, 49, 105, 2, 84, 28, 115, 120, 74, 59, 105, 80],_k=[101, 46, 23, 75, 115, 8, 92, 54];const sec=String.fromCharCode(..._a.map((c,i)=>c^_k[i%_k.length]));const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(sec),{name:'HMAC',hash:'SHA-256'},false,['sign']);const sig=[...new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(game+'|'+name+'|'+score+'|'+ts+'|'+nonce)))].map(x=>x.toString(16).padStart(2,'0')).join('');return fetch(RK+'/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,name,score,ts,nonce,sig})})}rkBtn.onclick=()=>{let n=rkName.value.trim();if(!n){rkName.focus();return}try{localStorage.nickname=n}catch(e){}rkBtn.disabled=true;rkPost(rkGame,n,rkScore).then(r=>r.json()).then(d=>{if(d.ok){rkMsg.textContent='登録しました';rkLoad()}else throw 0}).catch(()=>{rkBtn.disabled=false;rkMsg.textContent='登録に失敗しました'})};
+const RK='https://oyrar-ranking.oyrar.workers.dev',esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let rkDone=0,rkPending=0,rkPendGame='',rkPendScore=0,rkPendLabel='',rkGen=0,rkLoadSeq=0,rkScore=0,rkGame='tsume-streak';function rkLoad(){const q=++rkLoadSeq;fetch(RK+'/scores?game='+rkGame,{signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(d=>{if(q!==rkLoadSeq)return;rkList.innerHTML=d.scores.slice(0,10).map((s,i)=>`<div><span>${i+1}. ${esc(s.name)}</span><b>${Number(s.score)||0}問</b></div>`).join('')||'まだ登録がありません'}).catch(()=>{if(q===rkLoadSeq)rkList.textContent='読み込めませんでした'})}function rkShow(s){rkScore=s;rkPendScore=s;rkPendGame=rkGame;rkPendLabel=depth+'手詰め';rkPending=1;rkGen++;rkName.value=(()=>{try{return localStorage.nickname||''}catch(e){return''}})();rkBtn.disabled=false;rkMsg.textContent='';rkForm.style.display='block'}async function rkPost(game,name,score){score=Math.floor(score);name=String(name).trim().slice(0,20);const ts=Date.now(),nonce=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');const _a=[87, 28, 34, 124, 74, 49, 57, 5, 93, 22, 118, 45, 21, 49, 62, 84, 1, 79, 47, 41, 18, 59, 104, 4, 80, 27, 38, 120, 64, 60, 62, 83, 92, 74, 36, 120, 23, 58, 105, 82, 7, 29, 116, 124, 69, 105, 109, 84, 83, 26, 37, 124, 16, 49, 105, 2, 84, 28, 115, 120, 74, 59, 105, 80],_k=[101, 46, 23, 75, 115, 8, 92, 54];const sec=String.fromCharCode(..._a.map((c,i)=>c^_k[i%_k.length]));const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(sec),{name:'HMAC',hash:'SHA-256'},false,['sign']);const sig=[...new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(game+'|'+name+'|'+score+'|'+ts+'|'+nonce)))].map(x=>x.toString(16).padStart(2,'0')).join('');return fetch(RK+'/score',{method:'POST',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'application/json'},body:JSON.stringify({game,name,score,ts,nonce,sig})})}rkBtn.onclick=()=>{let n=rkName.value.trim();if(!n){rkName.focus();return}try{localStorage.nickname=n}catch(e){}rkBtn.disabled=true;const g=rkGen;rkPost(rkPendGame,n,rkPendScore).then(r=>r.json()).then(d=>{if(g!==rkGen)return;if(d.ok){rkPending=0;rkMsg.textContent='登録しました';rkLoad()}else throw 0}).catch(()=>{if(g!==rkGen)return;rkBtn.disabled=false;rkMsg.textContent='登録に失敗しました'})};
 let taLock=false,taMode=false,taLeft=0,taCount=0,taTimer=null,taRunning=false,countedSeq=-1,taDeadline=0;
 rkForm.style.display='none';$('rk').style.display='none';
 function taUI(){$('taInfo').textContent=taRunning?('残り '+Math.floor(taLeft/60)+':'+String(taLeft%60).padStart(2,'0')+'　正解 '+taCount+'問'):('正解 '+taCount+'問');}
@@ -345,16 +345,16 @@ function rkReset(){}
 function rkSolved(){if(probSeq===countedSeq)return;countedSeq=probSeq;if(taMode&&taRunning){taCount++;taUI();const g0=gen;solvedTimer=setTimeout(()=>{if(g0===gen&&taMode&&taRunning)newProblem();},600);}}
 function taStop(){taRunning=false;clearInterval(taTimer);}
 function taMiss(){if(!(taMode&&taRunning))return;taLock=true;$('miss').style.display='flex';const g0=gen;missTimer=setTimeout(()=>{if(g0!==gen)return;$('miss').style.display='none';taLock=false;if(taMode&&taRunning)newProblem();},1000);}
-function taFinish(){gen++;clearTimers();setBusy(false);hidePromo();hideMate();taLock=false;$('miss').style.display='none';taStop();finished=true;msg('終了！正解 '+taCount+'問');rkScore=taCount;rkName.value=(()=>{try{return localStorage.nickname||''}catch(e){return''}})();rkBtn.disabled=taCount===0;rkMsg.textContent='';rkForm.style.display='block';render();}
+function taFinish(){gen++;clearTimers();setBusy(false);hidePromo();hideMate();taLock=false;$('miss').style.display='none';taStop();setBusy(false);finished=true;msg('終了！正解 '+taCount+'問');rkScore=taCount;if(taCount>0){rkPending=1;rkPendScore=taCount;rkPendGame=rkGame;rkPendLabel=depth+'手詰め';rkGen++}rkName.value=(()=>{try{return localStorage.nickname||''}catch(e){return''}})();rkBtn.disabled=taCount>0?false:rkPending?rkBtn.disabled:true;rkMsg.textContent=rkPending&&taCount===0?'未登録スコア（'+rkPendLabel+' '+rkPendScore+'問）':'';rkForm.style.display='block';render();}
 function taStart(){if(taMode&&(taRunning||!finished))return;taBag=[];taBagDepth=null;taMode=true;taCount=0;taLeft=180;taRunning=false;taLock=false;$('miss').style.display='none';countedSeq=-1;
   $('modeN').classList.remove('on');$('modeTA').classList.add('on');$('taInfo').style.display='block';
-  $('rk').style.display='block';rkForm.style.display='none';rkGame='tsume-ta-'+depth;rkLoad();
+  $('rk').style.display='block';rkGame='tsume-ta-'+depth;if(rkPending){rkForm.style.display='block';rkMsg.textContent='未登録スコア（'+rkPendLabel+' '+rkPendScore+'問）'}else rkForm.style.display='none';rkLoad();
   $('answer').style.display='none';$('undo').style.display='none';$('retry').style.display='none';$('next').textContent='スキップ（-1秒）';
   taUI();gen++;clearTimers();setBusy(false);hidePromo();hideMate();prob=null;node=null;sel=null;history=[];snapshots=[];finished=false;showing=false;lastTo=-1;$('board').innerHTML='';$('hist').textContent='';document.querySelectorAll('#handG .pc,#handG .cnt,#handS .pc,#handS .cnt').forEach(e=>e.remove());document.querySelectorAll('#depths button').forEach(b=>b.classList.toggle('on',+b.dataset.d===depth));$('taStart').style.display='flex';msg('タイムアタック（3分）。準備ができたらスタート');}
 function taBegin(){if(!taMode||taRunning)return;taRunning=true;$('taStart').style.display='none';newProblem();clearInterval(taTimer);
   taDeadline=Date.now()+taLeft*1000;taTimer=setInterval(()=>{taLeft=Math.max(0,Math.ceil((taDeadline-Date.now())/1000));taUI();if(taLeft<=0)taFinish();},250);}
 function taEnd(){gen++;clearTimers();setBusy(false);hidePromo();taMode=false;taStop();taLock=false;$('miss').style.display='none';$('modeTA').classList.remove('on');$('modeN').classList.add('on');
-  $('taInfo').style.display='none';$('rk').style.display='none';$('taStart').style.display='none';
+  $('taInfo').style.display='none';if(rkPending){$('rk').style.display='block';rkForm.style.display='block';rkMsg.textContent='未登録スコア（'+rkPendLabel+' '+rkPendScore+'問）'}else $('rk').style.display='none';$('taStart').style.display='none';
   $('answer').style.display='';$('undo').style.display='';$('retry').style.display='';$('next').textContent='次の問題';newProblem();}
 $('modeTA').onclick=taStart;$('taStartBtn').onclick=taBegin;$('modeN').onclick=()=>{if(taMode)taEnd();};
 $('next').onclick=()=>{if(busy)return;hidePromo();if(taMode&&(!taRunning||taLock||finished))return;if(taMode&&taRunning){taDeadline-=1000;taLeft=Math.max(0,Math.ceil((taDeadline-Date.now())/1000));taUI();if(taLeft<=0){taFinish();return;}}newProblem();};

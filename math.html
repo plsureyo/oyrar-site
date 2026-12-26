@@ -1,4 +1,5 @@
 <!doctype html><html lang=ja><head><meta charset=utf-8>
+<base href="/">
 <meta name=viewport content="width=device-width,initial-scale=1">
 <title>ランダム数学問題 | oyrar.loc.cc</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -11,9 +12,13 @@ a{color:#bcd2ff}
 .top{display:flex;justify-content:space-between;align-items:baseline}
 h1{font-size:clamp(22px,5vw,32px);margin:0}
 .chips{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 0}
-.chip{background:#fff;color:#16233f;border:1px solid #fff;border-radius:999px;padding:7px 14px;font-size:15px;font-weight:700;cursor:pointer}
+.chip{background:#fff;color:#16233f;border:2px solid #fff;border-radius:999px;padding:6px 13px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.chip::before{content:"✓ ";color:#15803d;font-weight:800}
 .chip small{opacity:.55;font-weight:400;margin-left:3px}
-.chip.off{background:transparent;color:#9db4dd;border-color:rgba(255,255,255,.35);font-weight:400}
+.chip.off{background:rgba(255,255,255,.06);color:#8fa5cc;border:2px dashed rgba(255,255,255,.4);font-weight:400;box-shadow:none}
+.chip.off::before{content:"✕ ";color:#f87171}
+.chip:focus-visible,#draw:focus-visible,#showAns:focus-visible{outline:3px solid #f5b301;outline-offset:2px}
+#countNote.warn{color:#ffd97a;font-weight:700}
 details{margin:12px 0 0}
 summary{cursor:pointer;color:#c7d4f2;font-size:14px;padding:4px 0}
 .group{margin:10px 0 0}
@@ -42,11 +47,11 @@ iframe{width:100%;max-width:100%;height:83.333%;border:0;display:block;transform
 .credit{color:#9db4dd;font-size:12px;margin-top:18px;line-height:1.7;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 </style><link rel="preconnect" href="https://mikiotaniguchi.com"><link rel="preload" href="math.json" as="fetch" crossorigin></head><body><main>
-<div class=top><h1>ランダム数学問題</h1><a href="./">トップへ</a></div>
+<div class=top><h1>ランダム数学問題</h1><a href="index.html">トップへ</a></div>
 <div class=chips id=subjects></div>
 <details><summary>単元で絞る</summary><div id=topics></div></details>
 <p id=count></p>
-<p class=note id=countNote hidden></p>
+<p class=note id=countNote aria-live=polite hidden></p>
 <p class=note id=pendingNote hidden>絞り込みの変更は次の問題から適用されます。表示中の問題はそのままです。</p>
 <button id=draw disabled>次の問題</button>
 <section class=card id=result hidden>
@@ -69,7 +74,8 @@ iframe{width:100%;max-width:100%;height:83.333%;border:0;display:block;transform
 <script>
 const SUBJECTS=["数Ⅰ","数Ⅱ","数Ａ","数Ｂ","共通テスト"];
 let problems=[],lastId=null,current=null,drawnOffKey=null;
-let off=new Set();try{const v=JSON.parse(localStorage.getItem("mathOff")||"[]");if(Array.isArray(v))off=new Set(v.filter(x=>typeof x==="string"))}catch(e){}
+function loadOff(){try{const v=JSON.parse(localStorage.getItem("mathOff")||"[]");if(Array.isArray(v))return new Set(v.filter(x=>typeof x==="string"))}catch(e){}return new Set()}
+let off=loadOff();
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem("mathOff",JSON.stringify([...off]))}catch(e){}};
 function pdfUrl(id,ans){
@@ -114,10 +120,16 @@ function pool(){
 }
 function chip(label,count,key){
   const b=document.createElement("button");
-  b.className="chip"+(off.has(key)?" off":"");
+  b.type="button";
+  const on=!off.has(key);
+  b.className="chip"+(on?"":" off");
+  b.setAttribute("aria-pressed",String(on));
+  b.setAttribute("aria-label",label+"（"+count+"問）"+(on?"：選択中":"：除外中"));
   b.textContent=label;const sm=document.createElement("small");sm.textContent=count;b.appendChild(sm);
   b.onclick=()=>{
-    off.has(key)?off.delete(key):off.add(key);
+    const wantOff=!off.has(key); // 自タブの表示に対する意図した新状態
+    off=loadOff(); // 他タブの変更を取り込んでから自分のキーだけ適用（巻き戻り防止）
+    wantOff?off.add(key):off.delete(key);
     save();render(); // 表示中の問題は変えない。新しい絞り込みは次のdraw()から使う
   };
   return b;
@@ -146,14 +158,21 @@ function render(){
   const subjectTotal=Object.values(sc).reduce((a,b)=>a+b,0);
   const overlap=subjectTotal-problems.length;
   const note=$("countNote");
-  if(overlap>0){
-    note.hidden=false;
+  if(problems.length&&n===0){
+    note.hidden=false;note.className="note warn";
+    note.textContent=SUBJECTS.every(s=>off.has("s:"+s))
+      ?"科目がすべてOFF（✕）です。科目を1つ以上ON（✓）にしてください。"
+      :"選択中の科目の単元がすべてOFF（✕）です。「単元で絞る」から単元を1つ以上ON（✓）にしてください。";
+  }else if(overlap>0){
+    note.hidden=false;note.className="note";
     note.textContent="科目・単元の件数は、複数科目に属する問題（"+overlap+"問）を科目ごとに数えるため、内訳の合計（"+subjectTotal+"問）は問題総数（"+problems.length+"問）より"+overlap+"問多くなります。";
-  }else note.hidden=true;
+  }else{note.hidden=true;note.className="note";}
   $("pendingNote").hidden=!(current&&JSON.stringify([...off].sort())!==drawnOffKey);
   $("draw").disabled=!n;
 }
 function draw(){
+  off=loadOff(); // 他タブの絞り込み変更を反映
+  if(problems.length)render();
   const list=pool();
   if(!list.length)return;
   let p;
@@ -181,6 +200,7 @@ function draw(){
   $("result").hidden=false;
 }
 $("draw").onclick=draw;
+addEventListener("storage",e=>{if(e.key!=="mathOff")return;off=loadOff();if(problems.length)render();});
 fetch("math.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
   if(!d||!Array.isArray(d.problems))throw new Error("bad data");
   problems=d.problems.filter(p=>Array.isArray(p)&&p.length>=5&&typeof p[0]==="string"&&typeof p[1]==="string"&&typeof p[2]==="string"&&typeof p[3]==="string");

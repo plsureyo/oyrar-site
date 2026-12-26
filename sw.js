@@ -3,9 +3,24 @@
 // JSON/images/etc: stale-while-revalidate (instant, refreshed in background)
 // Cross-origin requests (Gemini API, mikiotaniguchi.com math PDFs) are never
 // intercepted or cached; math PDFs in particular must stay uncached.
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = "oyrar-" + VERSION;
 const HTML_TIMEOUT_MS = 3000;
+
+// Known pages, for trailing-slash normalization (/wayaku.html/ or /wayaku/
+// -> /wayaku.html). Unknown paths are left alone and get the real 404.
+const PAGES = [
+  "index", "target", "nekusute", "kobun", "wayaku", "kobun-dokkai",
+  "math", "apikey", "2048", "tetris", "minesweeper", "tsume",
+];
+
+function slashRedirect(url) {
+  const m = url.pathname.match(/^\/([\w-]+)(?:\.html)?\/+$/);
+  if (!m || !PAGES.includes(m[1])) return null;
+  const target = new URL(url.href);
+  target.pathname = m[1] === "index" ? "/" : "/" + m[1] + ".html";
+  return target.href;
+}
 
 // Core assets precached on install. Heavy single files are deliberately left
 // out and cached on first visit instead: tsume.html (~1.2MB),
@@ -65,9 +80,10 @@ async function cachePut(cache, req, res) {
 
 function offlineResponse() {
   return new Response(
-    "<!doctype html><html lang=ja><meta charset=utf-8>" +
+    "<!doctype html><html lang=ja><meta charset=utf-8><base href=\"/\">" +
       "<title>オフライン | oyrar.loc.cc</title>" +
-      "<p>オフラインのため表示できません。接続を確認して再読み込みしてください。</p>",
+      "<p>オフラインのため表示できません。接続を確認して再読み込みしてください。</p>" +
+      "<p><a href=\"/index.html\">トップへ戻る</a></p>",
     { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
   );
 }
@@ -114,6 +130,28 @@ function fetchAndCache(req) {
   })();
 }
 
+// When a cached page is served under a different (e.g. deep) URL, its
+// relative links would resolve against that URL and break. Inject
+// <base href="/"> if the page does not already declare one.
+async function withBase(res, status) {
+  if (!res) return res;
+  const type = res.headers.get("Content-Type") || "";
+  if (!type.includes("text/html")) return res;
+  try {
+    let text = await res.clone().text();
+    if (!/<base[\s>]/i.test(text)) {
+      text = /<head[^>]*>/i.test(text)
+        ? text.replace(/<head[^>]*>/i, (m) => m + '<base href="/">')
+        : '<base href="/">' + text;
+    }
+    const headers = new Headers(res.headers);
+    headers.delete("Content-Length");
+    return new Response(text, { status: status || res.status, headers });
+  } catch (e) {
+    return res;
+  }
+}
+
 async function navigateFallback(cache, req) {
   // Requested URL -> "/" -> "/index.html" -> "/404.html" -> synthetic offline
   // page. Always resolves to a Response, never undefined.
@@ -122,7 +160,21 @@ async function navigateFallback(cache, req) {
     (await cacheMatch(cache, "/")) ||
     (await cacheMatch(cache, "/index.html")) ||
     (await cacheMatch(cache, "/404.html"));
-  return hit || offlineResponse();
+  return hit ? withBase(hit) : offlineResponse();
+}
+
+// A network error page should not replace a good cached copy of the same
+// page. Unknown URLs still surface as 404 (cached 404 page, status kept).
+async function networkResult(cache, req, res) {
+  if (res.ok || req.mode !== "navigate") return res;
+  const hit = await cacheMatch(cache, req, { ignoreSearch: true });
+  if (hit) return withBase(hit);
+  if (res.status >= 500) return navigateFallback(cache, req);
+  if (res.status === 404) {
+    const notFound = await cacheMatch(cache, "/404.html");
+    if (notFound) return withBase(notFound, 404);
+  }
+  return res;
 }
 
 async function handleHtml(req, network) {
@@ -135,16 +187,16 @@ async function handleHtml(req, network) {
     outcome,
     new Promise((resolve) => setTimeout(() => resolve({ timeout: true }), HTML_TIMEOUT_MS)),
   ]);
-  if (timed.res) return timed.res;
+  if (timed.res) return networkResult(cache, req, timed.res);
   if (timed.timeout) {
     // Slow network: show the cached copy of this page if we have one.
     // The network request keeps running under waitUntil and refreshes the
     // cache for next time. Without a cached copy, keep waiting for it
     // rather than substituting a different page prematurely.
     const hit = await cacheMatch(cache, req, { ignoreSearch: true });
-    if (hit) return hit;
+    if (hit) return withBase(hit);
     const settled = await outcome;
-    if (settled.res) return settled.res;
+    if (settled.res) return networkResult(cache, req, settled.res);
   }
   return navigateFallback(cache, req);
 }
@@ -168,6 +220,14 @@ self.addEventListener("fetch", (e) => {
   // Gemini API, math PDFs (mikiotaniguchi.com), any cross-origin: untouched.
   if (url.origin !== location.origin) return;
   if (url.pathname.endsWith(".pdf")) return; // PDFs are never cached
+
+  if (req.mode === "navigate") {
+    const target = slashRedirect(url);
+    if (target) {
+      e.respondWith(Response.redirect(target, 302));
+      return;
+    }
+  }
 
   const network = fetchAndCache(req);
   e.waitUntil(network.catch(() => {}));

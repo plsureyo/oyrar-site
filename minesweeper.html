@@ -72,8 +72,8 @@ function bestKey(){return 'msBest'+di}
 function showBest(){let b=null;try{b=localStorage[bestKey()]}catch(e){}$('best').textContent=b?b+'秒':'—'}
 function neighbors(i){const x=i%W,y=(i/W)|0,r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx>=0&&nx<W&&ny>=0&&ny<H)r.push(ny*W+nx)}return r}
 function newGame(){
- hover=-1;clearTimeout(pressTimer);longPressed=false;
- rkForm.style.display='none';rkGame=RKIDS[di];if(rkLoadedDi!==di){rkLoadedDi=di;rkLoad()}
+ hover=-1;clearTimeout(pressTimer);pressTimer=null;pressId=null;longPressed=false;
+ rkGame=RKIDS[di];if(rkPending){rkForm.style.display='block';rkMsg.textContent='未登録スコア（'+DIFFS[RKIDS.indexOf(rkPendGame)].name+' '+rkPendScore+'秒）'}else rkForm.style.display='none';if(rkLoadedDi!==di){rkLoadedDi=di;rkLoad()}
  const d=DIFFS[di];W=d.w;H=d.h;M=d.m;
  cells=Array.from({length:W*H},()=>({mine:false,open:false,flag:false,n:0}));
  started=false;over=false;flags=0;opened=0;sec=0;startAt=0;
@@ -146,18 +146,18 @@ function toggleFlag(i){
  if(over||i<0||i>=cells.length)return;const c=cells[i];if(!c||c.open)return;
  c.flag=!c.flag;updateHud();render();
 }
-let pressTimer=null,longPressed=false,pressX=0,pressY=0,lastLongAt=0,lastLongI=-1;
+let pressTimer=null,longPressed=false,pressX=0,pressY=0,lastLongAt=0,lastLongI=-1,pressId=null;
 board.addEventListener('mouseover',e=>{const b=e.target.closest('.cell');hover=b?+b.dataset.i:-1});
 board.addEventListener('mouseleave',()=>{hover=-1});
 addEventListener('keydown',e=>{if(e.code==='Space'&&hover>=0&&hover<cells.length&&e.target===document.body){e.preventDefault();if(!e.repeat)toggleFlag(hover)}});
-board.addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.cell');if(!b)return;const i=+b.dataset.i;if(i===lastLongI&&Date.now()-lastLongAt<800){lastLongI=-1;return}toggleFlag(i)});
+board.addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.cell');if(!b)return;const i=+b.dataset.i;if(i===lastLongI&&Date.now()-lastLongAt<800){lastLongI=-1;return}if(pressTimer){clearTimeout(pressTimer);pressTimer=null;longPressed=true;lastLongAt=Date.now();lastLongI=i}toggleFlag(i)});
 board.addEventListener('pointerdown',e=>{
- const b=e.target.closest('.cell');if(!b||e.button===2)return;
- longPressed=false;pressX=e.clientX;pressY=e.clientY;
+ const b=e.target.closest('.cell');if(!b||e.button===2||pressId!==null)return;
+ pressId=e.pointerId;longPressed=false;pressX=e.clientX;pressY=e.clientY;
  pressTimer=setTimeout(()=>{longPressed=true;lastLongAt=Date.now();lastLongI=+b.dataset.i;toggleFlag(+b.dataset.i);if(navigator.vibrate)navigator.vibrate(30)},450);
 });
-['pointerup','pointerleave','pointercancel'].forEach(ev=>board.addEventListener(ev,()=>clearTimeout(pressTimer)));
-board.addEventListener('pointermove',e=>{if(pressTimer&&Math.hypot(e.clientX-pressX,e.clientY-pressY)>10){clearTimeout(pressTimer);pressTimer=null}});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>board.addEventListener(ev,e=>{if(e.pointerId!==pressId)return;pressId=null;clearTimeout(pressTimer);pressTimer=null}));
+board.addEventListener('pointermove',e=>{if(e.pointerId===pressId&&pressTimer&&Math.hypot(e.clientX-pressX,e.clientY-pressY)>10){clearTimeout(pressTimer);pressTimer=null}});
 board.addEventListener('click',e=>{
  const b=e.target.closest('.cell');if(!b)return;
  if(longPressed){longPressed=false;return}
@@ -168,7 +168,7 @@ document.querySelectorAll('#diff [data-d]').forEach(b=>b.onclick=()=>{di=+b.data
 $('flagmode').onclick=()=>{flagMode=!flagMode;$('flagmode').textContent='🚩 旗モード '+(flagMode?'ON':'OFF');$('flagmode').classList.toggle('on',flagMode)};
 $('face').onclick=newGame;
 addEventListener('resize',render);
-const RK='https://oyrar-ranking.oyrar.workers.dev',esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let rkDone=0,rkScore=0,rkGame='minesweeper-beginner';function rkLoad(){fetch(RK+'/scores?game='+rkGame).then(r=>r.json()).then(d=>rkList.innerHTML=d.scores.slice(0,10).map((s,i)=>`<div><span>${i+1}. ${esc(s.name)}</span><b>${Number(s.score)||0}秒</b></div>`).join('')||'まだ登録がありません').catch(()=>rkList.textContent='読み込めませんでした')}function rkShow(s){rkScore=s;rkName.value=(()=>{try{return localStorage.nickname||''}catch(e){return''}})();rkBtn.disabled=false;rkMsg.textContent='';rkForm.style.display='block'}async function rkPost(game,name,score){score=Math.floor(score);name=String(name).trim().slice(0,20);const ts=Date.now(),nonce=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');const _a=[42, 95, 113, 72, 21, 96, 85, 89, 32, 85, 37, 25, 74, 96, 82, 8, 124, 12, 124, 29, 77, 106, 4, 88, 45, 88, 117, 76, 31, 109, 82, 15, 33, 9, 119, 76, 72, 107, 5, 14, 122, 94, 39, 72, 26, 56, 1, 8, 46, 89, 118, 72, 79, 96, 5, 94, 41, 95, 32, 76, 21, 106, 5, 12],_k=[24, 109, 68, 127, 44, 89, 48, 106];const sec=String.fromCharCode(..._a.map((c,i)=>c^_k[i%_k.length]));const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(sec),{name:'HMAC',hash:'SHA-256'},false,['sign']);const sig=[...new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(game+'|'+name+'|'+score+'|'+ts+'|'+nonce)))].map(x=>x.toString(16).padStart(2,'0')).join('');return fetch(RK+'/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,name,score,ts,nonce,sig})})}rkBtn.onclick=()=>{let n=rkName.value.trim();if(!n){rkName.focus();return}try{localStorage.nickname=n}catch(e){}rkBtn.disabled=true;rkPost(rkGame,n,rkScore).then(r=>r.json()).then(d=>{if(d.ok){rkMsg.textContent='登録しました';rkLoad()}else throw 0}).catch(()=>{rkBtn.disabled=false;rkMsg.textContent='登録に失敗しました'})};
+const RK='https://oyrar-ranking.oyrar.workers.dev',esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let rkDone=0,rkPending=0,rkPendGame='',rkPendScore=0,rkGen=0,rkLoadSeq=0,rkScore=0,rkGame='minesweeper-beginner';function rkLoad(){const q=++rkLoadSeq;fetch(RK+'/scores?game='+rkGame,{signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(d=>{if(q!==rkLoadSeq)return;rkList.innerHTML=d.scores.slice(0,10).map((s,i)=>`<div><span>${i+1}. ${esc(s.name)}</span><b>${Number(s.score)||0}秒</b></div>`).join('')||'まだ登録がありません'}).catch(()=>{if(q===rkLoadSeq){rkList.textContent='読み込めませんでした';rkLoadedDi=-1}})}function rkShow(s){rkScore=s;rkPendScore=s;rkPendGame=rkGame;rkPending=1;rkGen++;rkName.value=(()=>{try{return localStorage.nickname||''}catch(e){return''}})();rkBtn.disabled=false;rkMsg.textContent='';rkForm.style.display='block'}async function rkPost(game,name,score){score=Math.floor(score);name=String(name).trim().slice(0,20);const ts=Date.now(),nonce=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');const _a=[42, 95, 113, 72, 21, 96, 85, 89, 32, 85, 37, 25, 74, 96, 82, 8, 124, 12, 124, 29, 77, 106, 4, 88, 45, 88, 117, 76, 31, 109, 82, 15, 33, 9, 119, 76, 72, 107, 5, 14, 122, 94, 39, 72, 26, 56, 1, 8, 46, 89, 118, 72, 79, 96, 5, 94, 41, 95, 32, 76, 21, 106, 5, 12],_k=[24, 109, 68, 127, 44, 89, 48, 106];const sec=String.fromCharCode(..._a.map((c,i)=>c^_k[i%_k.length]));const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(sec),{name:'HMAC',hash:'SHA-256'},false,['sign']);const sig=[...new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(game+'|'+name+'|'+score+'|'+ts+'|'+nonce)))].map(x=>x.toString(16).padStart(2,'0')).join('');return fetch(RK+'/score',{method:'POST',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'application/json'},body:JSON.stringify({game,name,score,ts,nonce,sig})})}rkBtn.onclick=()=>{let n=rkName.value.trim();if(!n){rkName.focus();return}try{localStorage.nickname=n}catch(e){}rkBtn.disabled=true;const g=rkGen;rkPost(rkPendGame,n,rkPendScore).then(r=>r.json()).then(d=>{if(g!==rkGen)return;if(d.ok){rkPending=0;rkMsg.textContent='登録しました';rkLoad()}else throw 0}).catch(()=>{if(g!==rkGen)return;rkBtn.disabled=false;rkMsg.textContent='登録に失敗しました'})};
 rkName.onkeydown=e=>{if(e.key==='Enter')rkBtn.click()};
 const RKIDS=['minesweeper-beginner','minesweeper-intermediate','minesweeper-expert'];let rkLoadedDi=-1;
 newGame();

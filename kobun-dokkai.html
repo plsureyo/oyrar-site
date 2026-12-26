@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
+<base href="/">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>古文読解トレーニング100 | oyrar.loc.cc</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -99,7 +100,7 @@ details.collapse .collapse-body{margin-top:.8em}
 <label class="chk"><input type="checkbox" id="lowonly">低得点（5点以下）だけ</label>
 <button class="btn btn-primary" id="start" disabled>読み込み中…</button>
 </div>
-<div class="poolinfo" id="poolinfo">問題データを読み込み中…</div>
+<div class="poolinfo" id="poolinfo" aria-live="polite">問題データを読み込み中…</div>
 <div class="hint">原文は著作権満了の古典から出典明記のうえ引用し、現代語訳・解説は自作です。底本により表記が異なる場合があります。</div>
 </div>
 <div class="card" id="summary" style="display:none">
@@ -185,15 +186,37 @@ const SCORE_KEY='kobun_dokkai_last_scores';
 function normalizeScores(o){const out={};if(o&&typeof o==='object'&&!Array.isArray(o))for(const n in o){const v=+o[n];if(/^\d+$/.test(n)&&Number.isFinite(v))out[n]=Math.max(0,Math.min(10,v))}return out}
 function loadScores(){try{return normalizeScores(JSON.parse(localStorage.getItem(SCORE_KEY)||'null'))}catch(e){return {}}}
 let lastScores=loadScores();
+// 複数タブ対策: 保存済みを正として取り込む（他タブの更新・リセットを巻き戻さない）。
+// 自タブで保存に失敗した分だけ unsavedScores に残し、書き込みは変更した1件だけをマージする。
+let unsavedScores={};
+function refreshScores(){lastScores={...unsavedScores,...loadScores()}}
+function saveScoreEntry(n,score){const merged=loadScores();merged[n]=score;try{localStorage.setItem(SCORE_KEY,JSON.stringify(merged));delete unsavedScores[n];lastScores={...unsavedScores,...merged};return true}catch(e){unsavedScores[n]=score;lastScores={...unsavedScores,...loadScores()};return false}}
+// reset/インポート専用: 意図的な全体置き換え
 function saveScores(){try{localStorage.setItem(SCORE_KEY,JSON.stringify(lastScores));return true}catch(e){return false}}
-function pool(){const c=$('cat').value;let f=Math.max(1,+$('from').value||1),t=Math.min(Q.length,+$('to').value||Q.length);if(f>t)[f,t]=[t,f];
- return Q.map((q,i)=>({...q,n:i+1})).filter(q=>q.n>=f&&q.n<=t&&(c==='すべて'||groupOf(q.c)===c)&&(!$('lowonly').checked||(lastScores[q.n]!=null&&lastScores[q.n]<=5)));}
+// 単語クイズ側と同仕様: 黙った丸め・入替はせずエラーにする
+function parseNumberRange(max){
+ const fs=String($('from').value).trim(),ts=String($('to').value).trim();
+ if(!fs||!ts)return{error:'番号範囲の開始と終了を入力してください（1〜'+max+'）'};
+ if(!/^\d+$/.test(fs)||!/^\d+$/.test(ts))return{error:'番号範囲は整数で入力してください（1〜'+max+'）'};
+ const f=+fs,t=+ts;
+ if(f<1||f>max||t<1||t>max)return{error:'番号範囲は1〜'+max+'で指定してください（範囲外の値は丸めません）'};
+ if(f>t)return{error:'番号範囲は開始≦終了で指定してください（逆順になっています）'};
+ return{f,t,error:null};
+}
+function pool(){refreshScores();const c=$('cat').value;const r=parseNumberRange(Q.length);if(r.error)return[];
+ return Q.map((q,i)=>({...q,n:i+1})).filter(q=>q.n>=r.f&&q.n<=r.t&&(c==='すべて'||groupOf(q.c)===c)&&(!$('lowonly').checked||(lastScores[q.n]!=null&&lastScores[q.n]<=5)));}
 let dataLoaded=false;
-function poolInfo(){if(!dataLoaded){$('poolinfo').textContent='問題データを読み込み中…';return}const n=pool().length;
- if($('lowonly').checked&&n===0){$('poolinfo').textContent='低得点（5点以下）の問題はまだありません。採点すると問題ごとの直近スコアが記録されます。';return}
- $('poolinfo').innerHTML='対象は <b>'+n+'問</b>';}
-['cat','from','to','lowonly'].forEach(id=>$(id).addEventListener('change',poolInfo));poolInfo();
-function loadData(){$('start').disabled=true;$('start').textContent='読み込み中…';poolInfo();fetch('kobun-dokkai-data.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(d=>{if(!Array.isArray(d)||!d.length)throw new Error('データ形式が不正です');Q=d;dataLoaded=true;const t=document.getElementById('to');if(t){t.max=Q.length;t.value=Q.length;}const f=document.getElementById('from');if(f)f.max=Q.length;$('start').disabled=false;$('start').textContent='開始';poolInfo();}).catch(()=>{dataLoaded=false;$('poolinfo').innerHTML='問題データの読み込みに失敗しました。<button class="btn btn-ghost" id="retry-load" type="button" style="margin-left:.6em">再読み込み</button>';$('retry-load').onclick=loadData;});}
+function poolInfo(){const info=$('poolinfo'),start=$('start');
+ if(!dataLoaded){info.textContent='問題データを読み込み中…';start.disabled=true;return}
+ const r=parseNumberRange(Q.length);
+ $('from').setAttribute('aria-invalid',String(!!r.error));$('to').setAttribute('aria-invalid',String(!!r.error));
+ if(r.error){info.textContent=r.error;info.style.color='#dc2626';info.style.fontWeight='700';start.disabled=true;return}
+ info.style.color='';info.style.fontWeight='';
+ const n=pool().length;
+ if(n===0){info.textContent=$('lowonly').checked?'低得点（5点以下）の問題はまだありません。採点すると問題ごとの直近スコアが記録されます。':'対象の問題がありません。カテゴリ・番号範囲の条件を確認してください。';start.disabled=true;return}
+ info.innerHTML='対象は <b>'+n+'問</b>';start.disabled=false;}
+['cat','from','to','lowonly'].forEach(id=>{$(id).addEventListener('input',poolInfo);$(id).addEventListener('change',poolInfo)});poolInfo();
+function loadData(){$('start').disabled=true;$('start').textContent='読み込み中…';poolInfo();fetch('kobun-dokkai-data.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(d=>{if(!Array.isArray(d)||!d.length)throw new Error('データ形式が不正です');Q=d;dataLoaded=true;const t=document.getElementById('to');if(t){t.max=Q.length;t.value=Q.length;}const f=document.getElementById('from');if(f)f.max=Q.length;$('start').textContent='開始';poolInfo();}).catch(()=>{dataLoaded=false;$('poolinfo').innerHTML='問題データの読み込みに失敗しました。<button class="btn btn-ghost" id="retry-load" type="button" style="margin-left:.6em">再読み込み</button>';$('retry-load').onclick=loadData;});}
 loadData();
 let queue=[],pos=0,cur=null,graded=false,gradingGen=0,activeGradingGen=0,gradingAbort=null,session=null;const seenModel=new Set();
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -223,7 +246,7 @@ function startQuiz(settings){
  if(!dataLoaded)return false;
  if(settings)applySettings(settings);
  const nextQueue=pool();if($('shuffle').checked)shuffle(nextQueue);
- if(!nextQueue.length){alert($('lowonly').checked?'低得点（5点以下）の問題はまだありません':'対象の問題がありません');return false}
+ if(!nextQueue.length){poolInfo();$('settings').scrollIntoView({behavior:'smooth'});return false}
  cancelGrading();
  queue=nextQueue;pos=0;session=newSession(currentSettings(),queue.length);
  $('summary').style.display='none';
@@ -247,10 +270,14 @@ function show(){cur=queue[pos];graded=false;
  $('qbar').style.width=(pos/queue.length*100)+'%';
  $('en').textContent=cur.text;$('ans').value='';$('ans').disabled=false;$('ans').style.display='block';$('ans').style.minHeight='8em';
  $('result').style.display='none';$('result').innerHTML='';
- $('grade').disabled=false;$('grade').style.display='';$('showmodel').disabled=false;$('showmodel').style.display='';$('next').style.display='none';$('quit').disabled=false;$('quit').style.display='';$('memo-context').textContent='No.'+cur.n+'（'+cur.src+'）の問題として保存されます。追加すると右（スマホでは下）の一覧で後から見返せます。';if(seenModel.has(cur.n)){markModelOnly();$('grade').disabled=true;$('next').style.display='inline-block';const r=$('result');r.style.display='block';r.innerHTML='<div class="comment">模範訳を見た問題のため、この問題は採点できません。</div>';}$('ans').focus();}
+ $('grade').disabled=false;$('grade').style.display='';$('showmodel').disabled=false;$('showmodel').style.display='';$('showmodel').textContent='模範訳を見る';$('next').style.display='none';$('quit').disabled=false;$('quit').style.display='';$('memo-context').textContent='No.'+cur.n+'（'+cur.src+'）の問題として保存されます。追加すると右（スマホでは下）の一覧で後から見返せます。';if(seenModel.has(cur.n)){markModelOnly();$('grade').disabled=true;$('next').style.display='inline-block';const r=$('result');r.style.display='block';r.innerHTML='<div class="comment">模範訳を見た問題のため、この問題は採点できません。</div>';}$('ans').focus();}
 $('next').onclick=()=>{cancelGrading();if(session&&cur&&!session.gradedNos.has(cur.n)&&!session.modelNos.has(cur.n))session.skippedNos.add(cur.n);pos++;if(pos>=queue.length){if(session)session.finished=true;$('en').textContent='おつかれさま。全問終了です。';$('qtag').textContent='完了';$('qpos').textContent=queue.length+' / '+queue.length+'問';$('qbar').style.width='100%';$('ans').style.display='none';$('grade').style.display='none';$('showmodel').style.display='none';$('next').style.display='none';$('quit').style.display='none';$('result').style.display='none';showSummary(false,false);$('summary').scrollIntoView({behavior:'smooth'});$('summary-title').focus({preventScroll:true});return}show();};
 function modelHtml(){return '<div class="model"><b>模範訳</b><br>'+escHtml(cur.ja)+'<div class="point">ポイント: '+escHtml(cur.p)+'</div></div>'}
-$('showmodel').onclick=()=>{if(cur){seenModel.add(cur.n);markModelOnly();}const r=$('result');r.style.display='block';r.innerHTML=modelHtml();$('next').style.display='inline-block';if(!graded)$('grade').disabled=true;};
+$('showmodel').onclick=()=>{if(!cur||graded)return; // 採点後は模範訳が結果欄に表示済み。点数・添削を上書きしない
+ if(!graded){seenModel.add(cur.n);markModelOnly();}
+ const r=$('result');r.style.display='block';r.innerHTML=modelHtml();
+ $('next').style.display='inline-block';$('grade').disabled=true;
+ $('showmodel').disabled=true;$('showmodel').textContent='模範訳を表示中';};
 function getKey(){try{return localStorage.getItem('gemini_key')||''}catch(e){return ''}}
 function keyStatus(){$('key-status').textContent=getKey()?'APIキー設定済み：AI採点ON':'APIキー未設定：模範訳表示のみ';}
 function resetKeyVisibility(){const i=$('apikey'),b=$('togglekey');i.type='password';b.textContent='表示';b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','APIキーを表示');}
@@ -268,9 +295,9 @@ function renderStats(){const s=loadStats();$('st-count').textContent=s.count;
  $('st-best').textContent=s.best==null?'-':s.best;
  const lines=Object.entries(s.byCat).filter(([c,v])=>v&&v.count>0&&Number.isFinite(v.sum)).map(([c,v])=>escHtml(c)+': '+(v.sum/v.count).toFixed(1)+'点（'+v.count+'問）');
  $('st-cat').innerHTML=lines.join('<br>');}
-$('reset-stats').onclick=()=>{if(!confirm('成績をリセットしますか？この操作は戻せません。'))return;saveStats({count:0,sum:0,best:null,byCat:{}});lastScores={};saveScores();renderStats();poolInfo();};
+$('reset-stats').onclick=()=>{if(!confirm('成績をリセットしますか？この操作は戻せません。'))return;saveStats({count:0,sum:0,best:null,byCat:{}});lastScores={};unsavedScores={};saveScores();renderStats();poolInfo();};
 renderStats();
-function record(score){if(!Number.isFinite(score))return;if(session&&cur&&!session.gradedNos.has(cur.n)){session.gradedNos.add(cur.n);session.modelNos.delete(cur.n);session.skippedNos.delete(cur.n);session.sum+=score;session.best=session.best==null?score:Math.max(session.best,score);}if(cur){lastScores[cur.n]=score;saveScores();poolInfo();}const s=loadStats();s.count++;s.sum+=score;s.best=s.best==null?score:Math.max(s.best,score);
+function record(score){if(!Number.isFinite(score))return;if(session&&cur&&!session.gradedNos.has(cur.n)){session.gradedNos.add(cur.n);session.modelNos.delete(cur.n);session.skippedNos.delete(cur.n);session.sum+=score;session.best=session.best==null?score:Math.max(session.best,score);}if(cur){lastScores[cur.n]=score;saveScoreEntry(cur.n,score);poolInfo();}const s=loadStats();s.count++;s.sum+=score;s.best=s.best==null?score:Math.max(s.best,score);
  const g=groupOf(cur.c);const c=s.byCat[g]||{count:0,sum:0};c.count++;c.sum+=score;s.byCat[g]=c;saveStats(s);renderStats();}
 function parseAiGrade(data){
  if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('AI応答の形式が不正です');
@@ -333,7 +360,7 @@ $('grade').onclick=async()=>{
  }finally{
   if(activeGradingGen===gen)activeGradingGen=0;
   if(gradingAbort===controller)gradingAbort=null;
-  if(gen===gradingGen&&cur===q){$('ans').disabled=false;$('grade').disabled=graded||seenModel.has(cur.n);$('showmodel').disabled=false;$('next').style.display='inline-block';}
+  if(gen===gradingGen&&cur===q){$('ans').disabled=false;$('grade').disabled=graded||seenModel.has(cur.n);$('showmodel').disabled=graded;if(graded)$('showmodel').textContent='模範訳を表示中';$('next').style.display='inline-block';}
  }
 };
 // word memos
@@ -352,11 +379,11 @@ function renderMemos(){const a=loadMemos();const ul=$('memo-list');ul.innerHTML=
   meta.textContent=[m.qn?'No.'+m.qn:'',m.cat||'',m.src||'',fmtDate(m.date)].filter(Boolean).join(' ・ ');
   box.appendChild(meta);li.appendChild(box);
   const del=document.createElement('button');del.className='del';del.type='button';del.textContent='削除';
-  del.onclick=()=>{const b=loadMemos();b.splice(i,1);if(!saveMemos(b)){$('memo-status').textContent='メモの保存に失敗しました。';return}renderMemos();};
+  del.onclick=()=>{const b=loadMemos();const idx=m.id?b.findIndex(x=>x.id===m.id):b.findIndex(x=>x.word===m.word&&(x.meaning||'')===(m.meaning||'')&&x.date===m.date&&(x.qn||null)===(m.qn||null));if(idx<0){renderMemos();$('memo-status').textContent='そのメモはすでに削除されています。';return}b.splice(idx,1);if(!saveMemos(b)){$('memo-status').textContent='メモの保存に失敗しました。';return}renderMemos();};
   li.appendChild(del);ul.appendChild(li);});}
 function addMemo(){const word=$('memo-word').value.trim();if(!word){$('memo-word').focus();return}
  const a=loadMemos();
- a.unshift({word:word,meaning:$('memo-meaning').value.trim(),date:new Date().toISOString(),qn:cur?cur.n:null,cat:cur?cur.c:'',src:cur?cur.src:''});
+ a.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,10),word:word,meaning:$('memo-meaning').value.trim(),date:new Date().toISOString(),qn:cur?cur.n:null,cat:cur?cur.c:'',src:cur?cur.src:''});
  if(!saveMemos(a)){$('memo-status').textContent='メモの保存に失敗しました。ブラウザの保存領域（localStorage）を確認してください。';return}
  renderMemos();
  $('memo-word').value='';$('memo-meaning').value='';$('memo-word').focus();
@@ -372,7 +399,7 @@ $('memo-copy').onclick=async()=>{const a=loadMemos();if(!a.length){$('memo-statu
   catch(e2){$('memo-status').textContent='コピーに失敗しました。';}
   ta.remove();}};
 // export / import (stats + memos + last scores; API key not included)
-$('export-data').onclick=()=>{const data={app:'oyrar-kobun-dokkai',type:'progress',version:1,exportedAt:new Date().toISOString(),stats:loadStats(),memos:loadMemos(),lastScores:lastScores};
+$('export-data').onclick=()=>{refreshScores();const data={app:'oyrar-kobun-dokkai',type:'progress',version:1,exportedAt:new Date().toISOString(),stats:loadStats(),memos:loadMemos(),lastScores:lastScores};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
  a.download='kobun-dokkai-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  $('import-status').textContent='成績・メモをエクスポートしました（APIキーは含まれません）。';};
@@ -385,8 +412,9 @@ $('import-file').onchange=e=>{const file=e.target.files&&e.target.files[0];e.tar
   const nm=Array.isArray(d.memos)?d.memos.filter(m=>m&&typeof m==='object'&&typeof m.word==='string'):[];
   const nsc=normalizeScores(d.lastScores);
   if(!confirm('現在の成績・メモ・直近スコアを、ファイルの内容で置き換えますか？この操作は戻せません。')){st.textContent='インポートをキャンセルしました。';return}
-  saveStats(ns);saveMemos(nm);lastScores=nsc;saveScores();renderStats();renderMemos();poolInfo();
+  saveStats(ns);saveMemos(nm);lastScores=nsc;unsavedScores={};saveScores();renderStats();renderMemos();poolInfo();
   st.textContent='インポートしました。';
  }).catch(()=>{st.textContent='インポート失敗：ファイルを読めませんでした。何も変更していません。'});};
 renderMemos();
+addEventListener('storage',e=>{if(e.key===SCORE_KEY){refreshScores();poolInfo();}else if(e.key===MEMO_KEY)renderMemos();else if(e.key==='kobun_dokkai_stats')renderStats();else if(e.key==='gemini_key')keyStatus();});
 </script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});</script></body></html>
