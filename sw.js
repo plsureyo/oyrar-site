@@ -24,7 +24,7 @@ function slashRedirect(url) {
 
 // Core assets precached on install. Heavy single files are deliberately left
 // out and cached on first visit instead: tsume.html (~1.2MB),
-// apikey.html (~634KB), wayaku-data.json (~2.1MB).
+// wayaku-data.json (~2.1MB), apikey-img/*.svg (~274KB total, lazy-loaded).
 const PRECACHE = [
   "/",
   "/index.html",
@@ -38,6 +38,7 @@ const PRECACHE = [
   "/kobun.html",
   "/kobun-dokkai.html",
   "/math.html",
+  "/apikey.html",
   "/favicon.svg",
   "/preview-2048.png",
   "/preview-tetris.png",
