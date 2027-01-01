@@ -72,29 +72,37 @@ footer{margin-top:16px;font-size:12px;color:#7d90b8;line-height:1.7}
 </main>
 <script>
 "use strict";
-const W=192,H=120,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+/* Scene is drawn on a 96x60 cell grid (2px cells in the 192x120 canvas).
+   Every shape - mountain, house, trees, clouds, smoke - uses the same
+   stepped outline, flat colour bands and 2x1 speckles, so the whole
+   picture shares one pixel-art texture. */
+const W=192,H=120,CELL=2,GW=96,GH=60;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 ctx.imageSmoothingEnabled=false;
 const $=id=>document.getElementById(id);
-// deterministic pseudo random
 function rng(seed){let s=seed>>>0;return()=>((s=(s*1664525+1013904223)>>>0)/4294967296)}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 function mix(c1,c2,t){return c1.map((v,i)=>Math.round(lerp(v,c2[i],t)))}
 const css=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+// cell rect
+function R(g,x,y,w,h,col){g.fillStyle=typeof col==='string'?col:css(col);g.fillRect(x*CELL,y*CELL,w*CELL,h*CELL)}
+// 2x1 speckle inside a cell
+function SP(g,x,y,col){g.fillStyle=typeof col==='string'?col:css(col);g.fillRect(x*CELL,y*CELL,2,1)}
 
 let place={name:'鳥取市',lat:35.501,lon:134.238};
 try{const s=JSON.parse(localStorage.getItem('weather_place'));if(s&&s.lat)place=s}catch(e){}
-let manual=null; // {kind,until}
+let manual=null;
 try{const m=JSON.parse(localStorage.getItem('weather_manual'));if(m&&m.until>Date.now())manual=m}catch(e){}
 let wx=null,amedas=null,phenom='none',basisText='';
 const staticCv=document.createElement('canvas');staticCv.width=W;staticCv.height=H;
-let clouds=[],parts=[],lastFrame=0,visible=true;
+let clouds=[],parts=[],smoke=[],lastFrame=0,visible=true,skyHor=[186,224,244];
 
 const CODE={0:'快晴',1:'晴れ',2:'晴れ時々曇り',3:'曇り',45:'霧',48:'霧',51:'弱い霧雨',53:'霧雨',55:'強い霧雨',56:'着氷性の霧雨',57:'着氷性の霧雨',61:'弱い雨',63:'雨',65:'強い雨',66:'着氷性の雨',67:'着氷性の雨',71:'弱い雪',73:'雪',75:'強い雪',77:'雪あられ',80:'にわか雨',81:'にわか雨',82:'激しいにわか雨',85:'にわか雪',86:'にわか雪',95:'雷雨',96:'雷雨（ひょう）',99:'雷雨（ひょう）'};
 
-function wetBulb(t,rh){ // Stull 2011
+function wetBulb(t,rh){
  return t*Math.atan(0.151977*Math.sqrt(rh+8.313659))+Math.atan(t+rh)-Math.atan(rh-1.676331)+0.00391838*Math.pow(rh,1.5)*Math.atan(0.023101*rh)-4.686035;
 }
-function distKm(a,b,c,d){const R=6371,p=Math.PI/180;const x=(c-a)*p,y=(d-b)*p;const h=Math.sin(x/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function distKm(a,b,c,d){const Rr=6371,p=Math.PI/180;const x=(c-a)*p,y=(d-b)*p;const h=Math.sin(x/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin(y/2)**2;return 2*Rr*Math.asin(Math.sqrt(h))}
 
 async function fetchAmedas(){
  amedas=null;
@@ -142,7 +150,7 @@ function judge(){
   basis=a?`判定根拠: アメダス${amedas.name} 降水なし・Open-Meteo ${CODE[code]||code}`:`判定根拠: Open-Meteo ${CODE[code]||code}`;
  }
  if(manual&&manual.until>Date.now()){phenom=manual.kind;basisText=basis+`／手動で「${{snow:'雪',sleet:'みぞれ',rain:'雨',none:'降ってない'}[manual.kind]}」に合わせ中`;}
- else phenom=kind,basisText=basis;
+ else{phenom=kind;basisText=basis;}
 }
 function renderInfo(){
  const c=wx.current;
@@ -156,7 +164,6 @@ function renderInfo(){
   `<span>風 ${dirs[Math.round(c.wind_direction_10m/22.5)%16]} ${c.wind_speed_10m.toFixed(1)}m/s</span>`+
   `<span>日の出 ${wx.daily.sunrise[0].slice(11,16)}／日の入り ${wx.daily.sunset[0].slice(11,16)}</span>`;
  $('basis').textContent=basisText;
- // next 8 hours
  const now=new Date(wx.current.time);let idx=wx.hourly.time.findIndex(t=>new Date(t)>now);
  if(idx<0)idx=0;
  $('hours').innerHTML=wx.hourly.time.slice(idx,idx+8).map((t,i)=>{
@@ -170,8 +177,8 @@ function renderInfo(){
  });
 }
 
-// ---- scene ----
-function daylight(){ // 0 night .. 1 day, from sunrise/sunset
+// ---- scene (cell grid) ----
+function daylight(){
  if(!wx)return 1;
  const now=new Date(wx.current.time),sr=new Date(wx.daily.sunrise[0]),ss=new Date(wx.daily.sunset[0]);
  const t=now.getTime();
@@ -186,112 +193,145 @@ function buildStatic(){
  const g=staticCv.getContext('2d'),r=rng(42),c=wx?wx.current:{cloud_cover:0,temperature_2m:10,is_day:1};
  const dl=daylight(),cloud=c.cloud_cover/100;
  const grey=phenom!=='none'||cloud>0.7;
- // sky bands (no sun disc; brightness only)
- let top=mix([10,16,44],grey?[96,112,128]:[64,140,214],dl);
- let hor=mix([24,32,64],grey?[168,178,188]:[186,224,244],dl);
+ const top=mix([10,16,44],grey?[96,112,128]:[64,140,214],dl);
+ const hor=mix([24,32,64],grey?[168,178,188]:[186,224,244],dl);
+ skyHor=hor;
  const now=new Date(wx?wx.current.time:Date.now());
  const sr=wx?new Date(wx.daily.sunrise[0]):now,ss=wx?new Date(wx.daily.sunset[0]):now;
  const dawn=clamp(1-Math.abs(now-sr)/72e5,0,1),dusk=clamp(1-Math.abs(now-ss)/72e5,0,1);
- for(let y=0;y<78;y++){
-  let col=mix(top,hor,Math.pow(y/78,1.4));
-  g.fillStyle=css(col);g.fillRect(0,y,W,1);
- }
- // horizon glow: morning left, evening right
- const glow=(cx,strength)=>{if(strength<=0)return;for(let y=40;y<80;y++)for(let x=0;x<W;x+=2){
-   const d=Math.hypot(x-cx,(y-78)*2.2);const a=clamp(1-d/110,0,1)*strength*0.55;
-   if(a>0.03){g.fillStyle=`rgba(255,190,120,${a.toFixed(2)})`;g.fillRect(x,y,2,1);}}};
- glow(18,dawn);glow(W-18,dusk);
- // stars + moon at night
- if(dl<0.35&&cloud<0.6){g.fillStyle='rgba(255,255,240,.9)';
-  for(let i=0;i<70;i++){const x=r()*W,y=r()*46;if(r()<1-cloud)g.fillRect(x|0,y|0,1,1);}
-  g.fillStyle='#f2ecd8';for(let y=0;y<9;y++)for(let x=0;x<9;x++){const d=Math.hypot(x-4,y-4);if(d<4.2&&Math.hypot(x-6,y-3)>3.4)g.fillRect(158+x,8+y,1,1);}
+ // sky: 5 flat bands
+ for(let b=0;b<5;b++)R(g,0,b*8,GW,8,mix(top,hor,b/4));
+ // horizon glow as stepped blocks: morning left, evening right
+ const glow=(cx,strength)=>{if(strength<=0.05)return;
+  for(let y=24;y<40;y+=2)for(let x=0;x<GW;x+=2){
+   const d=Math.hypot(x-cx,(y-39)*2.2),a=clamp(1-d/56,0,1)*strength;
+   if(a>0.35)R(g,x,y,2,2,mix(mix(top,hor,y/40),[255,196,130],a*0.55));
+   else if(a>0.18)SP(g,x,y,mix(mix(top,hor,y/40),[255,196,130],0.4));
+  }};
+ glow(9,dawn);glow(GW-9,dusk);
+ // stars + stepped crescent moon
+ if(dl<0.35&&cloud<0.6){
+  for(let i=0;i<60;i++){const x=r()*GW|0,y=r()*22|0;if(r()<1-cloud)SP(g,x,y,'#fffff0');}
+  const moon=[[80,4,3,1],[79,5,4,1],[79,6,3,1],[79,7,3,1],[80,8,3,1]];
+  moon.forEach(([x,y,w,h])=>R(g,x,y,w,h,'#f2ecd8'));
  }
  const snowGround=(wx&&wx.daily.snow_depth_max&&wx.daily.snow_depth_max[0]>0.01)||phenom==='snow'||c.temperature_2m<0.5;
  const haze=clamp(cloud*0.45+(phenom!=='none'?0.25:0),0,0.65);
  const fade=col=>mix(col,hor,haze*0.7);
- // single peak, summit right of centre
- const peakX=118,peakY=16,baseY=80;
- const ridge=x=>{ // height of mountain silhouette
-   const t=x<peakX?(x-6)/(peakX-6):1-(x-peakX)/(W-peakX+10);
-   return baseY-Math.pow(clamp(t,0,1),x<peakX?1.35:0.8)*(baseY-peakY)+Math.sin(x*0.55)*1.1+Math.sin(x*0.13)*1.6;
+ const shade=col=>fade(mix(col,[8,12,28],(1-dl)*0.55));
+ // single peak, summit right of centre, stepped silhouette
+ const peakX=59,peakY=8,baseY=40;
+ const ridge=x=>{
+  const t=x<peakX?(x-3)/(peakX-3):1-(x-peakX)/(GW-peakX+5);
+  return Math.round(baseY-Math.pow(clamp(t,0,1),x<peakX?1.35:0.8)*(baseY-peakY)+Math.sin(x*1.1)*0.6+Math.sin(x*0.26)*0.8);
  };
- for(let x=0;x<W;x++){
-  const ry=Math.round(ridge(x));
+ for(let x=0;x<GW;x++){
+  const ry=ridge(x);
   for(let y=ry;y<baseY;y++){
-   const depth=(y-ry)/(baseY-ry);
-   const light=x<peakX?0.5+ (x/peakX)*0.5:1-(x-peakX)/(W-peakX)*0.55; // morning/evening light direction
-   const sunSide=dawn>dusk?1-light:light;
+   const depth=(y-ry)/Math.max(1,baseY-ry);
+   const snowLine=peakY+8+Math.round(Math.sin(x*0.8)*1.5)+(c.temperature_2m>16?11:c.temperature_2m>8?8:c.temperature_2m>4?5:0);
+   const tongue=Math.abs(((x*7)%23)-11)<1&&y<snowLine+8;
    let col;
-   const snowLine=peakY+16+Math.sin(x*0.4)*3+(c.temperature_2m>4?10:0);
-   const tongue=Math.abs(((x*7)%23)-11)<2&&y<snowLine+16;
-   if(y<snowLine||tongue&&y<snowLine+14)col=mix([225,233,242],[168,184,204],depth);
-   else if(depth<0.45)col=mix([118,128,140],[86,98,112],depth*2);
-   else col=mix([52,92,66],[34,66,48],depth); // conifer forest skirt
-   col=mix(col,[255,255,255],sunSide*0.10*dl);
-   col=mix(col,[8,12,28],(1-dl)*0.55);
-   if(depth>0.45&&r()<0.25)col=mix(col,[20,44,30],0.5); // tree speckle
-   g.fillStyle=css(fade(col));g.fillRect(x,y,1,1);
+   if(y<snowLine||tongue)col=y<peakY+4?[232,238,246]:[196,208,224];
+   else if(depth<0.62)col=depth<0.34?[124,134,146]:[92,104,118];
+   else col=depth<0.82?[52,92,66]:[36,68,50];
+   if(y===ry)col=mix(col,[30,38,48],0.45); // stepped ridge edge
+   const sunSide=dawn>dusk?(x<peakX?0.12:0):(x>=peakX?0.12:0);
+   col=mix(col,[255,255,255],sunSide*dl);
+   R(g,x,y,1,1,shade(col));
+   if(depth>=0.62&&r()<0.3)SP(g,x,y,shade([22,46,32]));
+   if(y<snowLine&&r()<0.2)SP(g,x,y,shade([255,255,255]));
   }
  }
- // valley mist band
- if(cloud>0.4||phenom!=='none'){g.fillStyle=`rgba(220,228,238,${0.18+cloud*0.2})`;g.fillRect(0,72,W,5);}
- // ground
- for(let y=80;y<H;y++){
-  let col=snowGround?mix([232,238,246],[196,208,224],(y-80)/40):mix([86,140,72],[52,96,48],(y-80)/40);
-  col=mix(col,[8,12,28],(1-dl)*0.5);
-  g.fillStyle=css(col);g.fillRect(0,y,W,1);
+ // valley mist: stepped band
+ if(cloud>0.4||phenom!=='none'){
+  for(let x=0;x<GW;x+=2){const h=2+((x*13)%3);R(g,x,40-h,2,h,mix(hor,[226,232,240],0.5));}
  }
- if(!snowGround){g.fillStyle='rgba(60,110,52,.8)';for(let i=0;i<260;i++)g.fillRect(r()*W|0,82+r()*36|0,1,1);}
- // pond
- for(let y=0;y<9;y++)for(let x=0;x<44;x++){
-  const d=Math.hypot((x-22)/22,(y-4)/4.5);if(d>1)continue;
-  let col=mix(hor,[40,80,120],0.45);col=mix(col,[8,12,28],(1-dl)*0.4);
-  g.fillStyle=css(col);g.fillRect(128+x,104+y,1,1);
+ // ground: flat bands + speckles
+ for(let b=0;b<4;b++){
+  const col=snowGround?mix([236,241,248],[200,212,228],b/3):mix([90,144,74],[54,98,50],b/3);
+  R(g,0,40+b*5,GW,5,mix(col,[8,12,28],(1-dl)*0.5));
  }
- // house with tiled roof
- const hx=26,hy=88;
- g.fillStyle=css(mix([238,230,214],[30,34,52],(1-dl)*0.6));g.fillRect(hx,hy,34,18); // walls
- g.fillStyle=css(mix([120,96,74],[24,26,40],(1-dl)*0.6));g.fillRect(hx,hy+16,34,2); // foundation
- for(let i=0;i<4;i++){ // roof tiers, narrow ridge wide eaves
-  const wdt=22+i*6,x0=hx+17-wdt/2;
-  g.fillStyle=css(mix([74,84,104],[20,24,40],(1-dl)*0.6));g.fillRect(x0,hy-8+i*2,wdt,2);
-  g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x0,hy-7+i*2,wdt,1);
+ if(!snowGround)for(let i=0;i<160;i++)SP(g,r()*GW|0,41+r()*18|0,mix([62,112,54],[10,20,34],(1-dl)*0.5));
+ else for(let i=0;i<90;i++)SP(g,r()*GW|0,41+r()*18|0,'rgba(255,255,255,.85)');
+ // pond: stepped ellipse with dash highlights
+ for(let y=0;y<5;y++)for(let x=0;x<22;x++){
+  const d=Math.hypot((x-11)/11,(y-2)/2.5);if(d>1)continue;
+  R(g,64+x,52+y,1,1,mix(mix(hor,[40,80,120],0.45),[8,12,28],(1-dl)*0.4));
  }
- g.fillStyle=css(mix([150,120,96],[30,30,44],(1-dl)*0.6));g.fillRect(hx+26,hy-13,4,6); // chimney
+ for(let i=0;i<14;i++)SP(g,66+r()*18|0,53+r()*3|0,mix(hor,[255,255,255],0.5));
+ // house: tiled roof tiers, pillars, window frames, chimney, foundation
+ const hx=13,hy=44;
+ R(g,hx-2,hy+9,21,1,'rgba(0,0,0,.18)');                 // ground shadow
+ R(g,hx,hy,17,9,mix([238,230,214],[30,34,52],(1-dl)*0.6)); // walls
+ R(g,hx,hy+8,17,1,mix([120,96,74],[24,26,40],(1-dl)*0.6)); // foundation
+ [0,8,16].forEach(dx=>R(g,hx+dx,hy,1,8,mix([150,124,96],[30,32,46],(1-dl)*0.6))); // pillars
+ for(let i=0;i<4;i++){                                     // roof: narrow ridge, wide eaves
+  const wdt=11+i*3,x0=hx+8-Math.floor(wdt/2);
+  R(g,x0,hy-4+i,wdt,1,mix([74,84,104],[20,24,40],(1-dl)*0.6));
+  for(let x=x0;x<x0+wdt;x+=2)SP(g,x,hy-4+i,mix([104,116,138],[26,30,46],(1-dl)*0.6)); // tile rows
+ }
+ R(g,hx+1,hy-1,15,1,'rgba(0,0,0,.28)');                    // eaves shadow
+ R(g,hx+13,hy-7,2,3,mix([150,120,96],[30,30,44],(1-dl)*0.6)); // chimney
+ R(g,hx+13,hy-7,2,1,mix([110,86,66],[24,26,38],(1-dl)*0.6));
  const lit=dl<0.55||grey;
- [[hx+4,hy+4],[hx+22,hy+4]].forEach(([x,y])=>{
-  g.fillStyle='#3a2e22';g.fillRect(x-1,y-1,9,9);
-  g.fillStyle=lit?'#ffd98a':css(mix([170,205,230],[30,40,60],(1-dl)*0.5));g.fillRect(x,y,7,7);
-  g.fillStyle='#3a2e22';g.fillRect(x+3,y,1,7);g.fillRect(x,y+3,7,1);
+ [[hx+2,hy+2],[hx+11,hy+2]].forEach(([x,y])=>{
+  R(g,x-1,y-1,5,5,'#3a2e22');                              // frame
+  R(g,x,y,3,3,lit?'#ffd98a':mix([170,205,230],[30,40,60],(1-dl)*0.5));
+  R(g,x+1,y,1,3,'#3a2e22');R(g,x,y+1,3,1,'#3a2e22');       // lattice
  });
- g.fillStyle=css(mix([110,78,52],[26,28,42],(1-dl)*0.6));g.fillRect(hx+14,hy+6,6,12); // door
- g.fillStyle='rgba(0,0,0,.18)';g.fillRect(hx-3,hy+18,40,2); // ground shadow
- // conifer trees
+ R(g,hx+7,hy+3,3,6,mix([110,78,52],[26,28,42],(1-dl)*0.6)); // door
+ SP(g,hx+9,hy+6,'#f5c98a');
+ // shrubs
+ [[hx-1,hy+7],[hx+15,hy+7],[hx+4,hy+8]].forEach(([x,y])=>{
+  R(g,x,y,3,2,mix(snowGround?[84,122,102]:[44,104,58],[10,20,34],(1-dl)*0.55));
+  if(snowGround)R(g,x,y,3,1,[240,246,252]);
+ });
+ // conifers: stepped tiers
  const tree=(x,y,s)=>{
-  g.fillStyle='#4a3826';g.fillRect(x,y,2,4);
-  for(let i=0;i<4;i++){const wdt=(4+i*2)*s;
-   g.fillStyle=css(mix(snowGround?[70,110,92]:[36,92,54],[10,20,34],(1-dl)*0.55));
-   for(let yy=0;yy<3*s;yy++)g.fillRect(x+1-wdt/2+yy*0.4,y-3*s-i*3*s+yy,wdt-yy*0.8,1);}
-  if(snowGround){g.fillStyle='rgba(240,246,252,.9)';g.fillRect(x-2,y-12*s,6,1);}
+  R(g,x,y,1,2,'#4a3826');
+  for(let i=0;i<4;i++){
+   const wdt=Math.max(1,Math.round((8-i*2)*s));
+   R(g,x-Math.floor(wdt/2),y-2-i*Math.round(2*s),wdt,Math.max(1,Math.round(2*s)),
+     mix(snowGround?[70,110,92]:[36,92,54],[10,20,34],(1-dl)*0.55));
+  }
+  if(snowGround)R(g,x-1,y-2-3*Math.round(2*s),3,1,[240,246,252]);
  };
- tree(84,102,1.4);tree(96,106,1.1);tree(8,104,1.2);tree(172,100,1.3);tree(112,108,0.9);
+ tree(42,51,1.4);tree(48,53,1.1);tree(4,52,1.2);tree(86,50,1.3);tree(56,54,0.9);tree(34,54,0.8);
  // fence
- g.fillStyle=css(mix([140,112,80],[28,30,44],(1-dl)*0.6));
- for(let x=66;x<126;x+=6)g.fillRect(x,108,1,5);
- g.fillRect(66,110,60,1);
+ const fenceCol=mix([140,112,80],[28,30,44],(1-dl)*0.6);
+ for(let x=33;x<63;x+=3)R(g,x,54,1,3,fenceCol);
+ R(g,33,55,30,1,fenceCol);
+ smoke=[];
+ for(let i=0;i<7;i++)smoke.push({t:i/7});
 }
-function cloudSprite(w,h,shade,seed){
- const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),r=rng(seed);
- const bumps=[];const n=Math.max(3,w/14|0);
- for(let i=0;i<n;i++)bumps.push({x:w*(0.14+0.72*i/(n-1))+(r()-0.5)*8,y:h*0.52+(r()-0.5)*h*0.18,rad:h*(0.26+r()*0.24)});
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  let inside=false,topness=0;
-  for(const b of bumps){const d=Math.hypot((x-b.x)/1.5,y-b.y);if(d<b.rad){inside=true;topness=Math.max(topness,1-(y-(b.y-b.rad))/(b.rad*2));}}
-  if(!inside)continue;
-  const t=clamp(topness,0,1);
-  let col=mix([104,120,142],[252,253,255],Math.pow(t,1.3));
-  col=mix(col,[90,104,126],shade*0.55);
-  g.fillStyle=css(col);g.fillRect(x,y,1,1);
+/* Cloud sprite in cell units: stepped outline, 4 flat bands
+   (bright top -> dark base), 2x1 speckles, opaque edge.
+   Depth comes from mixing toward the sky colour (haze), not alpha. */
+function cloudSprite(w,h,shadeAmt,hazeAmt,seed,flat){
+ const c=document.createElement('canvas');c.width=w*CELL;c.height=h*CELL;
+ const g=c.getContext('2d'),r=rng(seed);
+ const bumps=[],n=Math.max(3,Math.round(w/7));
+ for(let i=0;i<n;i++){const t=n===1?0.5:i/(n-1);
+  bumps.push({
+  x:w*(0.14+0.72*t)+(r()-0.5)*3,
+  y:h*(flat?0.58:0.55)-(flat?0:Math.sin(t*Math.PI)*h*0.22)+(r()-0.5)*h*(flat?0.16:0.3),
+  rad:h*(flat?0.30+r()*0.10:(0.30+Math.sin(t*Math.PI)*0.28)*(0.8+r()*0.45))});}
+ const inside=(x,y)=>bumps.some(b=>Math.hypot((x-b.x)/1.6,y-b.y)<b.rad);
+ // row spans first, so top/bottom edges step like the mountain ridge
+ const spans=[];
+ for(let y=0;y<h;y++){
+  let lo=-1,hi=-1;
+  for(let x=0;x<w;x++)if(inside(x,y)){if(lo<0)lo=x;hi=x;}
+  spans.push(lo<0?null:[lo,hi]);
+ }
+ const bands=[[252,253,255],[226,233,242],[188,199,214],[140,154,174]]
+  .map(col=>mix(mix(col,[92,106,128],shadeAmt*0.6),skyHor,hazeAmt));
+ for(let y=0;y<h;y++){
+  const s=spans[y];if(!s)continue;
+  const band=bands[clamp(Math.floor(y/h*4),0,3)];
+  R(g,s[0],y,s[1]-s[0]+1,1,band);
+  for(let x=s[0];x<=s[1];x++)if(r()<0.12)SP(g,x,y,bands[clamp(Math.floor(y/h*4)+ (r()<0.5?1:-1),0,3)]);
  }
  return c;
 }
@@ -299,18 +339,22 @@ function buildClouds(){
  clouds=[];if(!wx)return;
  const c=wx.current,cover=c.cloud_cover,r=rng(7);
  const wind=c.wind_speed_10m,dir=c.wind_direction_10m;
- const vx=Math.sin(dir*Math.PI/180)*wind*0.06; // blowing toward
+ const vx=Math.sin(dir*Math.PI/180)*wind*0.05; // cells/frame, blowing toward
  const overcast=cover>88||phenom!=='none';
- const layers=overcast?[{n:7,y:-6,s:1.5,sp:0.5,sh:0.75},{n:6,y:4,s:1.2,sp:0.8,sh:0.55},{n:4,y:14,s:0.8,sp:1.2,sh:0.35}]
-  :[{n:Math.round(cover/28),y:4,s:0.8,sp:0.6,sh:0.12},{n:Math.round(cover/20),y:12,s:1.05,sp:0.9,sh:0.2},{n:Math.round(cover/34),y:22,s:0.65,sp:1.3,sh:0.28}];
+ const flat=overcast||cover>60;
+ const layers=overcast
+  ?[{n:6,y:-3,s:1.6,sp:0.5,sh:0.8,hz:0.30},{n:5,y:2,s:1.3,sp:0.8,sh:0.6,hz:0.16},{n:4,y:7,s:0.85,sp:1.25,sh:0.4,hz:0.05}]
+  :[{n:Math.round(cover/28),y:2,s:0.85,sp:0.6,sh:0.10,hz:0.34},{n:Math.round(cover/20),y:6,s:1.1,sp:0.9,sh:0.18,hz:0.16},{n:Math.round(cover/34),y:11,s:0.7,sp:1.3,sh:0.26,hz:0.04}];
  let seed=100;
  for(const L of layers)for(let i=0;i<L.n;i++){
-  const w=Math.round((34+r()*36)*L.s),h=Math.round((13+r()*7)*L.s);
-  clouds.push({img:cloudSprite(w,h,L.sh,seed+=13),x:r()*(W+80)-40,y:L.y+(r()-0.5)*6,vx:vx*L.sp+(vx>=0?0.05:-0.05)*L.sp});
+  const w=Math.round((20+r()*18)*L.s),h=Math.max(4,Math.round((flat?6:8)*L.s*(0.85+r()*0.4)));
+  clouds.push({img:cloudSprite(w,h,L.sh,L.hz,seed+=13,flat),
+   x:r()*(GW+40)-20,y:L.y+(r()-0.5)*3,
+   vx:(vx+(vx>=0?0.035:-0.035))*L.sp});
  }
  parts=[];
  const intensity=phenom==='none'?0:clamp((wx.current.precipitation||0.4)*90,26,170);
- for(let i=0;i<intensity;i++)parts.push({x:r()*W,y:r()*H,s:0.5+r()});
+ for(let i=0;i<intensity;i++)parts.push({x:r()*GW,y:r()*GH,s:0.5+r()});
 }
 function frame(ts){
  requestAnimationFrame(frame);
@@ -318,22 +362,34 @@ function frame(ts){
  lastFrame=ts;
  if(!visible||document.hidden)return;
  ctx.drawImage(staticCv,0,0);
- const dl=daylight();
  for(const cl of clouds){
-  cl.x+=cl.vx;if(cl.x>W+50)cl.x=-cl.img.width-10;if(cl.x<-cl.img.width-50)cl.x=W+10;
-  ctx.globalAlpha=0.92;ctx.drawImage(cl.img,Math.round(cl.x),Math.round(cl.y));ctx.globalAlpha=1;
+  cl.x+=cl.vx;
+  if(cl.x>GW+4)cl.x=-cl.img.width/CELL-4;
+  if(cl.x<-cl.img.width/CELL-4)cl.x=GW+4;
+  ctx.drawImage(cl.img,Math.round(cl.x)*CELL,Math.round(cl.y)*CELL);
+ }
+ // chimney smoke: stepped blocks, same banded greys as clouds
+ if(wx){
+  const wind=wx.current.wind_speed_10m*Math.sin(wx.current.wind_direction_10m*Math.PI/180)*0.12;
+  const greys=[[226,233,242],[188,199,214],[150,163,182]];
+  for(const s of smoke){
+   s.t+=0.012;if(s.t>1)s.t-=1;
+   const x=Math.round(26+wind*s.t*14+Math.sin(s.t*9)*0.7),y=Math.round(36-s.t*11);
+   const sz=s.t<0.35?1:2;
+   R(ctx,x,y,sz,1,mix(greys[clamp(Math.floor(s.t*3),0,2)],skyHor,s.t*0.45));
+  }
  }
  if(phenom!=='none'&&wx){
-  const wind=wx.current.wind_speed_10m*Math.sin(wx.current.wind_direction_10m*Math.PI/180)*0.14;
+  const wind=wx.current.wind_speed_10m*Math.sin(wx.current.wind_direction_10m*Math.PI/180)*0.09;
   for(const p of parts){
-   if(phenom==='snow'){p.y+=0.55*p.s;p.x+=wind*0.4+Math.sin(ts/700+p.s*9)*0.22;
-    ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(p.x|0,p.y|0,p.s>0.9?2:1,p.s>0.9?2:1);}
-   else if(phenom==='sleet'){p.y+=1.5*p.s;p.x+=wind*0.6;
-    ctx.fillStyle=p.s>0.75?'rgba(255,255,255,.9)':'rgba(170,205,240,.85)';ctx.fillRect(p.x|0,p.y|0,1,2);}
-   else{p.y+=3.4*p.s;p.x+=wind;
-    ctx.fillStyle='rgba(165,205,245,.8)';ctx.fillRect(p.x|0,p.y|0,1,3);}
-   if(p.y>H){p.y=-2;p.x=Math.random()*W}
-   if(p.x>W)p.x-=W;if(p.x<0)p.x+=W;
+   if(phenom==='snow'){p.y+=0.32*p.s;p.x+=wind*0.4+Math.sin(ts/700+p.s*9)*0.11;
+    R(ctx,Math.round(p.x),Math.round(p.y),1,1,'rgba(255,255,255,.95)');}
+   else if(phenom==='sleet'){p.y+=0.85*p.s;p.x+=wind*0.6;
+    R(ctx,Math.round(p.x),Math.round(p.y),1,1,p.s>0.75?'rgba(255,255,255,.9)':'rgba(170,205,240,.85)');}
+   else{p.y+=1.9*p.s;p.x+=wind;
+    ctx.fillStyle='rgba(165,205,245,.8)';ctx.fillRect(Math.round(p.x)*CELL,Math.round(p.y)*CELL,1,3);}
+   if(p.y>GH){p.y=-1;p.x=Math.random()*GW}
+   if(p.x>GW)p.x-=GW;if(p.x<0)p.x+=GW;
   }
  }
 }
@@ -346,7 +402,7 @@ function setPlace(p){place=p;try{localStorage.setItem('weather_place',JSON.strin
 document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
  if(b.dataset.preset==='tottori')setPlace({name:'鳥取市',lat:35.501,lon:134.238});
  else if(b.dataset.preset==='yonago')setPlace({name:'米子市',lat:35.428,lon:133.331});
- else navigator.geolocation&&navigator.geolocation.getCurrentPosition(
+ else if(navigator.geolocation)navigator.geolocation.getCurrentPosition(
    p=>setPlace({name:'現在位置',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)}),
    ()=>{$('cond').textContent='現在位置を取得できませんでした'});
 });
@@ -355,7 +411,7 @@ async function search(){
  const box=$('results');box.innerHTML='検索中…';
  let items=[];
  try{
-  if(/[\u3040-\u30ff\u4e00-\u9fff]/.test(q)){
+  if(/[぀-ヿ一-鿿]/.test(q)){
    const d=await (await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q))).json();
    items=d.slice(0,6).map(f=>({name:f.properties.title,lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));
   }else{
