@@ -165,9 +165,10 @@ function buildStatic(){
  var snowG=snowAmt>0.25;
  var haze=clamp(cloud*0.45+(phenom!=='none'?0.25:0),0,0.65);
  function shade(col){return mix(mix(col,[8,12,28],(1-dl)*0.55),hor,haze*0.7)}
- var peakX=59,peakY=8,baseY=40;
- function ridge(x){var t=x<peakX?(x-3)/(peakX-3):1-(x-peakX)/(W-peakX+5);
-  return Math.round(baseY-Math.pow(clamp(t,0,1),x<peakX?1.35:0.8)*(baseY-peakY)+Math.sin(x*1.1)*0.6);}
+ var peakX=65,peakY=7,baseY=40;
+ function ridge(x){var t=x<peakX?(x+6)/(peakX+6):1-(x-peakX)/(W-peakX-2);
+  var prof=x<peakX?Math.pow(clamp(t,0,1),1.55):Math.pow(clamp(t,0,1),0.62);
+  return Math.round(baseY-prof*(baseY-peakY)+Math.sin(x*0.9)*0.5+Math.sin(x*0.23+1.2)*0.9);}
  var wet=phenom==='rain'||phenom==='sleet'?1:0;
  var forestTop=mix(mix([58,108,68],[34,66,52],wet),[128,152,146],snowAmt*0.85);
  var forestLow=mix(mix([38,80,50],[24,52,40],wet),[96,124,116],snowAmt*0.85);
@@ -214,6 +215,21 @@ function buildStatic(){
    if(snowAmt>0.3)RR(tx2,by-th+1,1,1,shade([244,248,252]));
   }
  }
+ function valleyTop(x){return Math.round(37.5+Math.sin(x*0.14+0.6)*1.6+Math.sin(x*0.045)*1.1);}
+ var valleyCol=shade(mix(mix([52,96,62],[30,60,48],wet),[150,168,164],snowAmt*0.8));
+ var valleyLow=shade(mix(mix([38,76,50],[22,48,38],wet),[122,142,138],snowAmt*0.8));
+ for(var vx2=0;vx2<W;vx2++){var vy2=valleyTop(vx2);
+  for(var vy3=vy2;vy3<42;vy3++){var vcol=vy3<vy2+2?valleyCol:valleyLow;
+   if(snowAmt>0&&vy3===vy2)vcol=shade(mix([210,222,234],[240,246,252],snowAmt));
+   RR(vx2,vy3,1,1,vcol);
+   if(r()<0.22)RR(vx2,vy3,1,1,shade(mix([24,56,36],[190,205,218],snowAmt*0.7)));}}
+ var vr=rng(777);
+ for(var vx3=1;vx3<W-1;vx3+=2){if(vr()<0.3)continue;
+  var vy4=valleyTop(vx3),vth=vr()<0.35?4:3;
+  for(var vi=0;vi<vth;vi++){var vw=vi===0?1:3;
+   RR(vx3-Math.floor(vw/2),vy4-vth+1+vi,vw,1,vi%2?treeDark:treeCol);
+   if(snowAmt>0.15&&vr()<snowAmt)RR(vx3-Math.floor(vw/2)+(vr()*vw|0),vy4-vth+1+vi,1,1,shade([244,248,252]));}
+  if(snowAmt>0.3)RR(vx3,vy4-vth+1,1,1,shade([244,248,252]));}
  for(var b2=0;b2<4;b2++)RR(0,40+b2*5,W,5,mix(snowG?mix([236,241,248],[200,212,228],b2/3):mix([90,144,74],[54,98,50],b2/3),[8,12,28],(1-dl)*0.5));
  for(var py2=0;py2<5;py2++)for(var px2=0;px2<22;px2++){
   if(Math.hypot((px2-11)/11,(py2-2)/2.5)>1)continue;
@@ -240,7 +256,13 @@ function buildStatic(){
   RR(p2[0],p2[1],3,2,mix(snowG?[84,122,102]:[44,104,58],[10,20,34],(1-dl)*0.55));
   if(snowG)RR(p2[0],p2[1],3,1,[240,246,252]);});
  function tree(x,y,s){RR(x,y,1,2,'#4a3826');for(var i=0;i<4;i++){var w=Math.max(1,Math.round((8-i*2)*s));RR(x-Math.floor(w/2),y-2-i*Math.round(2*s),w,Math.max(1,Math.round(2*s)),mix(snowG?[70,110,92]:[36,92,54],[10,20,34],(1-dl)*0.55));}}
- tree(42,51,1.4);tree(48,53,1.1);tree(4,52,1.2);tree(86,50,1.3);
+ function bare(x,y,s){var bc=mix([74,56,42],[16,18,30],(1-dl)*0.6);
+  RR(x,y-Math.round(6*s),1,Math.round(6*s)+2,bc);
+  [[-3,-7],[-2,-8],[2,-7],[3,-8],[-4,-6],[4,-6],[0,-9]].forEach(function(d){
+   RR(x+Math.round(d[0]*s),y+Math.round(d[1]*s),Math.max(1,Math.round(2*s)),1,bc);
+   if(snowG)RR(x+Math.round(d[0]*s),y+Math.round(d[1]*s),1,1,[240,246,252]);});}
+ tree(3,52,1.25);tree(34,52,1.05);bare(40,54,0.8);
+ tree(47,53,0.85);tree(58,54,0.7);tree(90,51,1.55);tree(83,53,0.9);
  window.__wxHor=hor;
 }
 function cloudSprite(w,h,sh,hz,seed,flat,hor){

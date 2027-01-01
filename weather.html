@@ -227,10 +227,12 @@ function buildStatic(){
  const fade=col=>mix(col,hor,haze*0.7);
  const shade=col=>fade(mix(col,[8,12,28],(1-dl)*0.55));
  // single peak, summit right of centre, stepped silhouette
- const peakX=59,peakY=8,baseY=40;
+ const peakX=65,peakY=7,baseY=40;
  const ridge=x=>{
-  const t=x<peakX?(x-3)/(peakX-3):1-(x-peakX)/(GW-peakX+5);
-  return Math.round(baseY-Math.pow(clamp(t,0,1),x<peakX?1.35:0.8)*(baseY-peakY)+Math.sin(x*1.1)*0.6+Math.sin(x*0.26)*0.8);
+  // long gentle left foot rising to a right-of-centre summit, steep right face
+  const t=x<peakX?(x+6)/(peakX+6):1-(x-peakX)/(GW-peakX-2);
+  const prof=x<peakX?Math.pow(clamp(t,0,1),1.55):Math.pow(clamp(t,0,1),0.62);
+  return Math.round(baseY-prof*(baseY-peakY)+Math.sin(x*0.9)*0.5+Math.sin(x*0.23+1.2)*0.9);
  };
  // Forest colours follow the weather: bright green when clear and warm,
  // dark and wet in rain, pale blue-green under snow.
@@ -291,6 +293,33 @@ function buildStatic(){
    }
    if(snowAmt>0.3)R(g,x,by-th+1,1,1,shade([244,248,252])); // snowy treetop
   }
+ }
+ // valley layer in front of the mountain foot: gentle ridge with small
+ // conifers scattered along it, so it reads as a forested valley hill.
+ // Colour follows the weather (frosty white in snow, deep wet green in
+ // rain, clear green on a sunny day).
+ const valleyTop=y=>Math.round(37.5+Math.sin(y*0.14+0.6)*1.6+Math.sin(y*0.045)*1.1);
+ const valleyCol=shade(mix(mix([52,96,62],[30,60,48],wet),[150,168,164],snowAmt*0.8));
+ const valleyLow=shade(mix(mix([38,76,50],[22,48,38],wet),[122,142,138],snowAmt*0.8));
+ for(let x=0;x<GW;x++){
+  const vy=valleyTop(x);
+  for(let y=vy;y<42;y++){
+   let col=y<vy+2?valleyTop===undefined?valleyCol:valleyCol:valleyLow;
+   if(snowAmt>0&&y===vy)col=shade(mix([210,222,234],[240,246,252],snowAmt));
+   R(g,x,y,1,1,col);
+   if(r()<0.22)SP(g,x,y,shade(mix([24,56,36],[190,205,218],snowAmt*0.7)));
+  }
+ }
+ const vr=rng(777);
+ for(let x=1;x<GW-1;x+=2){
+  if(vr()<0.3)continue;
+  const vy=valleyTop(x),th=vr()<0.35?4:3;
+  for(let i=0;i<th;i++){
+   const wdt=i===0?1:3,yy=vy-th+1+i;
+   R(g,x-Math.floor(wdt/2),yy,wdt,1,i%2?treeDark:treeCol);
+   if(snowAmt>0.15&&vr()<snowAmt)SP(g,x-Math.floor(wdt/2)+(vr()*wdt|0),yy,shade([244,248,252]));
+  }
+  if(snowAmt>0.3)R(g,x,vy-th+1,1,1,shade([244,248,252]));
  }
  // valley mist: patchy stepped band, gaps let the slope meet the ground
  if(cloud>0.4||phenom!=='none'){
@@ -367,7 +396,17 @@ function buildStatic(){
   }
   if(snowGround)R(g,x-1,y-2-3*Math.round(2*s),3,1,[240,246,252]);
  };
- tree(42,51,1.4);tree(48,53,1.1);tree(4,52,1.2);tree(86,50,1.3);tree(56,54,0.9);tree(34,54,0.8);
+ // bare winter deciduous: trunk with stepped branches, snow on top
+ const bare=(x,y,s)=>{
+  const bc=mix([74,56,42],[16,18,30],(1-dl)*0.6);
+  R(g,x,y-Math.round(6*s),1,Math.round(6*s)+2,bc);
+  [[-3,-7],[-2,-8],[2,-7],[3,-8],[-4,-6],[4,-6],[0,-9]].forEach(([dx,dy])=>{
+   R(g,x+Math.round(dx*s),y+Math.round(dy*s),Math.max(1,Math.round(2*s)),1,bc);
+   if(snowGround)SP(g,x+Math.round(dx*s),y+Math.round(dy*s),[240,246,252]);
+  });
+ };
+ tree(3,52,1.25);tree(34,52,1.05);bare(40,54,0.8);
+ tree(47,53,0.85);tree(58,54,0.7);tree(90,51,1.55);tree(83,53,0.9);
  // fence
  const fenceCol=mix([140,112,80],[28,30,44],(1-dl)*0.6);
  for(let x=33;x<63;x+=3)R(g,x,54,1,3,fenceCol);
