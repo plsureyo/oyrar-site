@@ -1,0 +1,381 @@
+<!doctype html><html lang=ja><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>天気の風景ドット絵 | oyrar.loc.cc</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0a1430">
+<meta name="description" content="今の天気に合わせて風景のドット絵が変わるページ。雨・雪・雲・昼夜をリアルタイムに反映。">
+<style>
+*{box-sizing:border-box;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+body{margin:0;min-height:100vh;color:#e8eefc;padding:20px 14px 40px;background:linear-gradient(165deg,#050914,#0a1430 45%,#101d42 75%,#0a1026)}
+main{width:min(860px,100%);margin:0 auto}
+a{color:#a5c8ff}
+h1{font-size:clamp(24px,5vw,34px);margin:6px 0 4px;letter-spacing:.08em}
+.sub{color:#9fb2d8;font-size:14px;margin:0 0 16px}
+canvas{width:100%;aspect-ratio:192/120;display:block;image-rendering:pixelated;border-radius:14px;border:1px solid rgba(165,200,255,.35);box-shadow:0 18px 40px rgba(0,0,0,.45);background:#87b5d9}
+.panel{margin-top:14px;background:rgba(10,20,48,.55);border:1px solid rgba(165,200,255,.28);border-radius:16px;padding:14px 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,input{font:inherit;font-size:14px;border-radius:999px;border:1px solid rgba(165,200,255,.4);background:rgba(255,255,255,.08);color:#e8eefc;padding:7px 16px}
+button{cursor:pointer}button:hover{background:rgba(255,255,255,.16)}
+button.on{background:linear-gradient(90deg,#e8eefc,#a5c8ff);color:#16233f;font-weight:700}
+input{border-radius:10px;min-width:180px;flex:1}
+label{font-size:13px;color:#9fb2d8}
+#results{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#results:empty{display:none}
+.big{font-size:20px;font-weight:700}
+.nums{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:8px;font-size:14px;color:#c7d4f2}
+.basis{font-size:13px;color:#9fb2d8;margin-top:8px;line-height:1.6}
+.hours{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:10px;text-align:center;font-size:12px}
+.hours div{background:rgba(255,255,255,.06);border-radius:10px;padding:8px 2px}
+.hours b{display:block;font-size:15px;margin:2px 0}
+@media(max-width:560px){.hours{grid-template-columns:repeat(4,1fr)}}
+footer{margin-top:16px;font-size:12px;color:#7d90b8;line-height:1.7}
+</style></head><body><main>
+<a href="index.html">← トップへ</a>
+<h1>天気の風景ドット絵</h1>
+<p class=sub>今の天気に合わせて、風景のドット絵が変わります（5分ごとに更新）。</p>
+<canvas id=cv width=192 height=120 aria-label="天気に合わせた風景のドット絵"></canvas>
+
+<div class=panel>
+ <div class=row>
+  <span class=big id=place>鳥取市</span><span id=cond>取得中…</span>
+ </div>
+ <div class=nums id=nums></div>
+ <div class=basis id=basis></div>
+ <div class=hours id=hours></div>
+</div>
+
+<div class=panel>
+ <div class=row>
+  <button type=button data-preset=tottori>鳥取市</button>
+  <button type=button data-preset=yonago>米子市</button>
+  <button type=button data-preset=current>現在位置</button>
+ </div>
+ <div class=row style="margin-top:10px">
+  <label for=q>場所</label><input id=q placeholder="地名を入力（例: 大阪市 / Paris）">
+  <button type=button id=search>検索</button>
+ </div>
+ <div id=results></div>
+</div>
+
+<div class=panel>
+ <div class=row><label>今の空に合わせる</label>
+  <button type=button data-manual=snow>雪</button>
+  <button type=button data-manual=sleet>みぞれ</button>
+  <button type=button data-manual=rain>雨</button>
+  <button type=button data-manual=none>降ってない</button>
+  <button type=button data-manual=auto>自動（実況判定）</button>
+ </div>
+ <div class=basis>手動で合わせた場合は3時間で自動判定に戻ります。</div>
+</div>
+
+<footer>天気: Open-Meteo／気象庁アメダス実況。地名検索: 国土地理院・Open-Meteo。太陽は描かず、空の明るさだけで表しています。</footer>
+</main>
+<script>
+"use strict";
+const W=192,H=120,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const $=id=>document.getElementById(id);
+// deterministic pseudo random
+function rng(seed){let s=seed>>>0;return()=>((s=(s*1664525+1013904223)>>>0)/4294967296)}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+function mix(c1,c2,t){return c1.map((v,i)=>Math.round(lerp(v,c2[i],t)))}
+const css=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+
+let place={name:'鳥取市',lat:35.501,lon:134.238};
+try{const s=JSON.parse(localStorage.getItem('weather_place'));if(s&&s.lat)place=s}catch(e){}
+let manual=null; // {kind,until}
+try{const m=JSON.parse(localStorage.getItem('weather_manual'));if(m&&m.until>Date.now())manual=m}catch(e){}
+let wx=null,amedas=null,phenom='none',basisText='';
+const staticCv=document.createElement('canvas');staticCv.width=W;staticCv.height=H;
+let clouds=[],parts=[],lastFrame=0,visible=true;
+
+const CODE={0:'快晴',1:'晴れ',2:'晴れ時々曇り',3:'曇り',45:'霧',48:'霧',51:'弱い霧雨',53:'霧雨',55:'強い霧雨',56:'着氷性の霧雨',57:'着氷性の霧雨',61:'弱い雨',63:'雨',65:'強い雨',66:'着氷性の雨',67:'着氷性の雨',71:'弱い雪',73:'雪',75:'強い雪',77:'雪あられ',80:'にわか雨',81:'にわか雨',82:'激しいにわか雨',85:'にわか雪',86:'にわか雪',95:'雷雨',96:'雷雨（ひょう）',99:'雷雨（ひょう）'};
+
+function wetBulb(t,rh){ // Stull 2011
+ return t*Math.atan(0.151977*Math.sqrt(rh+8.313659))+Math.atan(t+rh)-Math.atan(rh-1.676331)+0.00391838*Math.pow(rh,1.5)*Math.atan(0.023101*rh)-4.686035;
+}
+function distKm(a,b,c,d){const R=6371,p=Math.PI/180;const x=(c-a)*p,y=(d-b)*p;const h=Math.sin(x/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+
+async function fetchAmedas(){
+ amedas=null;
+ if(place.lat<24||place.lat>46||place.lon<122||place.lon>146)return;
+ try{
+  const lt=(await (await fetch('https://www.jma.go.jp/bosai/amedas/data/latest_time.txt')).text()).trim();
+  const stamp=lt.replace(/[-:T]/g,'').slice(0,12)+'00';
+  const [table,map]=await Promise.all([
+   fetch('https://www.jma.go.jp/bosai/amedas/const/amedastable.json').then(r=>r.json()),
+   fetch(`https://www.jma.go.jp/bosai/amedas/data/map/${stamp}.json`).then(r=>r.json())]);
+  let best=null;
+  for(const [id,st] of Object.entries(table)){
+   if(!map[id])continue;
+   const la=st.lat[0]+st.lat[1]/60,lo=st.lon[0]+st.lon[1]/60;
+   const d=distKm(place.lat,place.lon,la,lo);
+   if(!best||d<best.d)best={d,name:st.kjName,data:map[id],time:lt};
+  }
+  if(best&&best.d<60)amedas=best;
+ }catch(e){}
+}
+
+async function fetchWeather(){
+ const u=`https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}`+
+  `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m`+
+  `&hourly=temperature_2m,weather_code,precipitation_probability&daily=sunrise,sunset,snow_depth_max&timezone=auto&forecast_days=2`;
+ wx=await (await fetch(u)).json();
+ await fetchAmedas();
+ judge();renderInfo();buildStatic();buildClouds();
+}
+function judge(){
+ const c=wx.current,code=c.weather_code;
+ let kind='none',basis='';
+ const a=amedas&&amedas.data;
+ const aPrecip=a?((a.precipitation10m?a.precipitation10m[0]:0)||0):0;
+ const aPrecip1h=a?((a.precipitation1h?a.precipitation1h[0]:0)||0):0;
+ if(a&&(aPrecip>0||aPrecip1h>0)&&a.temp&&a.humidity){
+  const wb=wetBulb(a.temp[0],a.humidity[0]);
+  kind=wb<=0.5?'snow':wb<=1.5?'sleet':'rain';
+  basis=`判定根拠: アメダス${amedas.name}（約${amedas.d.toFixed(0)}km）${amedas.time.slice(11,16)} 降水${aPrecip1h}mm/h・気温${a.temp[0]}℃・湿球温度${wb.toFixed(1)}℃`;
+ }else if(c.precipitation>0||[51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99].includes(code)){
+  kind=[71,73,75,77,85,86].includes(code)?'snow':(c.snowfall>0&&c.rain>0)?'sleet':'rain';
+  basis=`判定根拠: Open-Meteo 天気コード${code}（${CODE[code]||''}）・降水${c.precipitation}mm`;
+  if(a)basis+=`／アメダス${amedas.name}は降水なし`;
+ }else{
+  basis=a?`判定根拠: アメダス${amedas.name} 降水なし・Open-Meteo ${CODE[code]||code}`:`判定根拠: Open-Meteo ${CODE[code]||code}`;
+ }
+ if(manual&&manual.until>Date.now()){phenom=manual.kind;basisText=basis+`／手動で「${{snow:'雪',sleet:'みぞれ',rain:'雨',none:'降ってない'}[manual.kind]}」に合わせ中`;}
+ else phenom=kind,basisText=basis;
+}
+function renderInfo(){
+ const c=wx.current;
+ $('place').textContent=place.name;
+ const label={snow:'雪',sleet:'みぞれ',rain:'雨'}[phenom]||(CODE[c.weather_code]||'');
+ $('cond').textContent=label;
+ const dirs=['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
+ $('nums').innerHTML=
+  `<span>気温 <b>${c.temperature_2m.toFixed(1)}℃</b></span><span>体感 ${c.apparent_temperature.toFixed(1)}℃</span>`+
+  `<span>湿度 ${c.relative_humidity_2m}%</span><span>雲量 ${c.cloud_cover}%</span>`+
+  `<span>風 ${dirs[Math.round(c.wind_direction_10m/22.5)%16]} ${c.wind_speed_10m.toFixed(1)}m/s</span>`+
+  `<span>日の出 ${wx.daily.sunrise[0].slice(11,16)}／日の入り ${wx.daily.sunset[0].slice(11,16)}</span>`;
+ $('basis').textContent=basisText;
+ // next 8 hours
+ const now=new Date(wx.current.time);let idx=wx.hourly.time.findIndex(t=>new Date(t)>now);
+ if(idx<0)idx=0;
+ $('hours').innerHTML=wx.hourly.time.slice(idx,idx+8).map((t,i)=>{
+  const code=wx.hourly.weather_code[idx+i];
+  const icon=[0,1].includes(code)?'☀':code===2?'⛅':code===3?'☁':[45,48].includes(code)?'霧':[71,73,75,77,85,86].includes(code)?'⛄':code>=95?'⚡':'☔';
+  return `<div>${t.slice(11,16)}<b>${icon}</b>${wx.hourly.temperature_2m[idx+i].toFixed(0)}℃<br>${wx.hourly.precipitation_probability[idx+i]??'—'}%</div>`;
+ }).join('');
+ document.querySelectorAll('[data-manual]').forEach(b=>{
+  const on=manual?b.dataset.manual===manual.kind:b.dataset.manual==='auto';
+  b.classList.toggle('on',on);
+ });
+}
+
+// ---- scene ----
+function daylight(){ // 0 night .. 1 day, from sunrise/sunset
+ if(!wx)return 1;
+ const now=new Date(wx.current.time),sr=new Date(wx.daily.sunrise[0]),ss=new Date(wx.daily.sunset[0]);
+ const t=now.getTime();
+ if(t<sr.getTime()-36e5||t>ss.getTime()+36e5)return 0;
+ if(t<sr.getTime())return (t-(sr.getTime()-36e5))/36e5*0.5;
+ if(t<sr.getTime()+36e5)return 0.5+(t-sr.getTime())/36e5*0.5;
+ if(t>ss.getTime())return 0.5-(t-ss.getTime())/36e5*0.5;
+ if(t>ss.getTime()-36e5)return 1-(t-(ss.getTime()-36e5))/36e5*0.5;
+ return 1;
+}
+function buildStatic(){
+ const g=staticCv.getContext('2d'),r=rng(42),c=wx?wx.current:{cloud_cover:0,temperature_2m:10,is_day:1};
+ const dl=daylight(),cloud=c.cloud_cover/100;
+ const grey=phenom!=='none'||cloud>0.7;
+ // sky bands (no sun disc; brightness only)
+ let top=mix([10,16,44],grey?[96,112,128]:[64,140,214],dl);
+ let hor=mix([24,32,64],grey?[168,178,188]:[186,224,244],dl);
+ const now=new Date(wx?wx.current.time:Date.now());
+ const sr=wx?new Date(wx.daily.sunrise[0]):now,ss=wx?new Date(wx.daily.sunset[0]):now;
+ const dawn=clamp(1-Math.abs(now-sr)/72e5,0,1),dusk=clamp(1-Math.abs(now-ss)/72e5,0,1);
+ for(let y=0;y<78;y++){
+  let col=mix(top,hor,Math.pow(y/78,1.4));
+  g.fillStyle=css(col);g.fillRect(0,y,W,1);
+ }
+ // horizon glow: morning left, evening right
+ const glow=(cx,strength)=>{if(strength<=0)return;for(let y=40;y<80;y++)for(let x=0;x<W;x+=2){
+   const d=Math.hypot(x-cx,(y-78)*2.2);const a=clamp(1-d/110,0,1)*strength*0.55;
+   if(a>0.03){g.fillStyle=`rgba(255,190,120,${a.toFixed(2)})`;g.fillRect(x,y,2,1);}}};
+ glow(18,dawn);glow(W-18,dusk);
+ // stars + moon at night
+ if(dl<0.35&&cloud<0.6){g.fillStyle='rgba(255,255,240,.9)';
+  for(let i=0;i<70;i++){const x=r()*W,y=r()*46;if(r()<1-cloud)g.fillRect(x|0,y|0,1,1);}
+  g.fillStyle='#f2ecd8';for(let y=0;y<9;y++)for(let x=0;x<9;x++){const d=Math.hypot(x-4,y-4);if(d<4.2&&Math.hypot(x-6,y-3)>3.4)g.fillRect(158+x,8+y,1,1);}
+ }
+ const snowGround=(wx&&wx.daily.snow_depth_max&&wx.daily.snow_depth_max[0]>0.01)||phenom==='snow'||c.temperature_2m<0.5;
+ const haze=clamp(cloud*0.45+(phenom!=='none'?0.25:0),0,0.65);
+ const fade=col=>mix(col,hor,haze*0.7);
+ // single peak, summit right of centre
+ const peakX=118,peakY=16,baseY=80;
+ const ridge=x=>{ // height of mountain silhouette
+   const t=x<peakX?(x-6)/(peakX-6):1-(x-peakX)/(W-peakX+10);
+   return baseY-Math.pow(clamp(t,0,1),x<peakX?1.35:0.8)*(baseY-peakY)+Math.sin(x*0.55)*1.1+Math.sin(x*0.13)*1.6;
+ };
+ for(let x=0;x<W;x++){
+  const ry=Math.round(ridge(x));
+  for(let y=ry;y<baseY;y++){
+   const depth=(y-ry)/(baseY-ry);
+   const light=x<peakX?0.5+ (x/peakX)*0.5:1-(x-peakX)/(W-peakX)*0.55; // morning/evening light direction
+   const sunSide=dawn>dusk?1-light:light;
+   let col;
+   const snowLine=peakY+16+Math.sin(x*0.4)*3+(c.temperature_2m>4?10:0);
+   const tongue=Math.abs(((x*7)%23)-11)<2&&y<snowLine+16;
+   if(y<snowLine||tongue&&y<snowLine+14)col=mix([225,233,242],[168,184,204],depth);
+   else if(depth<0.45)col=mix([118,128,140],[86,98,112],depth*2);
+   else col=mix([52,92,66],[34,66,48],depth); // conifer forest skirt
+   col=mix(col,[255,255,255],sunSide*0.10*dl);
+   col=mix(col,[8,12,28],(1-dl)*0.55);
+   if(depth>0.45&&r()<0.25)col=mix(col,[20,44,30],0.5); // tree speckle
+   g.fillStyle=css(fade(col));g.fillRect(x,y,1,1);
+  }
+ }
+ // valley mist band
+ if(cloud>0.4||phenom!=='none'){g.fillStyle=`rgba(220,228,238,${0.18+cloud*0.2})`;g.fillRect(0,72,W,5);}
+ // ground
+ for(let y=80;y<H;y++){
+  let col=snowGround?mix([232,238,246],[196,208,224],(y-80)/40):mix([86,140,72],[52,96,48],(y-80)/40);
+  col=mix(col,[8,12,28],(1-dl)*0.5);
+  g.fillStyle=css(col);g.fillRect(0,y,W,1);
+ }
+ if(!snowGround){g.fillStyle='rgba(60,110,52,.8)';for(let i=0;i<260;i++)g.fillRect(r()*W|0,82+r()*36|0,1,1);}
+ // pond
+ for(let y=0;y<9;y++)for(let x=0;x<44;x++){
+  const d=Math.hypot((x-22)/22,(y-4)/4.5);if(d>1)continue;
+  let col=mix(hor,[40,80,120],0.45);col=mix(col,[8,12,28],(1-dl)*0.4);
+  g.fillStyle=css(col);g.fillRect(128+x,104+y,1,1);
+ }
+ // house with tiled roof
+ const hx=26,hy=88;
+ g.fillStyle=css(mix([238,230,214],[30,34,52],(1-dl)*0.6));g.fillRect(hx,hy,34,18); // walls
+ g.fillStyle=css(mix([120,96,74],[24,26,40],(1-dl)*0.6));g.fillRect(hx,hy+16,34,2); // foundation
+ for(let i=0;i<4;i++){ // roof tiers, narrow ridge wide eaves
+  const wdt=22+i*6,x0=hx+17-wdt/2;
+  g.fillStyle=css(mix([74,84,104],[20,24,40],(1-dl)*0.6));g.fillRect(x0,hy-8+i*2,wdt,2);
+  g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x0,hy-7+i*2,wdt,1);
+ }
+ g.fillStyle=css(mix([150,120,96],[30,30,44],(1-dl)*0.6));g.fillRect(hx+26,hy-13,4,6); // chimney
+ const lit=dl<0.55||grey;
+ [[hx+4,hy+4],[hx+22,hy+4]].forEach(([x,y])=>{
+  g.fillStyle='#3a2e22';g.fillRect(x-1,y-1,9,9);
+  g.fillStyle=lit?'#ffd98a':css(mix([170,205,230],[30,40,60],(1-dl)*0.5));g.fillRect(x,y,7,7);
+  g.fillStyle='#3a2e22';g.fillRect(x+3,y,1,7);g.fillRect(x,y+3,7,1);
+ });
+ g.fillStyle=css(mix([110,78,52],[26,28,42],(1-dl)*0.6));g.fillRect(hx+14,hy+6,6,12); // door
+ g.fillStyle='rgba(0,0,0,.18)';g.fillRect(hx-3,hy+18,40,2); // ground shadow
+ // conifer trees
+ const tree=(x,y,s)=>{
+  g.fillStyle='#4a3826';g.fillRect(x,y,2,4);
+  for(let i=0;i<4;i++){const wdt=(4+i*2)*s;
+   g.fillStyle=css(mix(snowGround?[70,110,92]:[36,92,54],[10,20,34],(1-dl)*0.55));
+   for(let yy=0;yy<3*s;yy++)g.fillRect(x+1-wdt/2+yy*0.4,y-3*s-i*3*s+yy,wdt-yy*0.8,1);}
+  if(snowGround){g.fillStyle='rgba(240,246,252,.9)';g.fillRect(x-2,y-12*s,6,1);}
+ };
+ tree(84,102,1.4);tree(96,106,1.1);tree(8,104,1.2);tree(172,100,1.3);tree(112,108,0.9);
+ // fence
+ g.fillStyle=css(mix([140,112,80],[28,30,44],(1-dl)*0.6));
+ for(let x=66;x<126;x+=6)g.fillRect(x,108,1,5);
+ g.fillRect(66,110,60,1);
+}
+function cloudSprite(w,h,shade,seed){
+ const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),r=rng(seed);
+ const bumps=[];const n=Math.max(3,w/14|0);
+ for(let i=0;i<n;i++)bumps.push({x:w*(0.14+0.72*i/(n-1))+(r()-0.5)*8,y:h*0.52+(r()-0.5)*h*0.18,rad:h*(0.26+r()*0.24)});
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let inside=false,topness=0;
+  for(const b of bumps){const d=Math.hypot((x-b.x)/1.5,y-b.y);if(d<b.rad){inside=true;topness=Math.max(topness,1-(y-(b.y-b.rad))/(b.rad*2));}}
+  if(!inside)continue;
+  const t=clamp(topness,0,1);
+  let col=mix([104,120,142],[252,253,255],Math.pow(t,1.3));
+  col=mix(col,[90,104,126],shade*0.55);
+  g.fillStyle=css(col);g.fillRect(x,y,1,1);
+ }
+ return c;
+}
+function buildClouds(){
+ clouds=[];if(!wx)return;
+ const c=wx.current,cover=c.cloud_cover,r=rng(7);
+ const wind=c.wind_speed_10m,dir=c.wind_direction_10m;
+ const vx=Math.sin(dir*Math.PI/180)*wind*0.06; // blowing toward
+ const overcast=cover>88||phenom!=='none';
+ const layers=overcast?[{n:7,y:-6,s:1.5,sp:0.5,sh:0.75},{n:6,y:4,s:1.2,sp:0.8,sh:0.55},{n:4,y:14,s:0.8,sp:1.2,sh:0.35}]
+  :[{n:Math.round(cover/28),y:4,s:0.8,sp:0.6,sh:0.12},{n:Math.round(cover/20),y:12,s:1.05,sp:0.9,sh:0.2},{n:Math.round(cover/34),y:22,s:0.65,sp:1.3,sh:0.28}];
+ let seed=100;
+ for(const L of layers)for(let i=0;i<L.n;i++){
+  const w=Math.round((34+r()*36)*L.s),h=Math.round((13+r()*7)*L.s);
+  clouds.push({img:cloudSprite(w,h,L.sh,seed+=13),x:r()*(W+80)-40,y:L.y+(r()-0.5)*6,vx:vx*L.sp+(vx>=0?0.05:-0.05)*L.sp});
+ }
+ parts=[];
+ const intensity=phenom==='none'?0:clamp((wx.current.precipitation||0.4)*90,26,170);
+ for(let i=0;i<intensity;i++)parts.push({x:r()*W,y:r()*H,s:0.5+r()});
+}
+function frame(ts){
+ requestAnimationFrame(frame);
+ if(ts-lastFrame<1000/12)return; // 12fps
+ lastFrame=ts;
+ if(!visible||document.hidden)return;
+ ctx.drawImage(staticCv,0,0);
+ const dl=daylight();
+ for(const cl of clouds){
+  cl.x+=cl.vx;if(cl.x>W+50)cl.x=-cl.img.width-10;if(cl.x<-cl.img.width-50)cl.x=W+10;
+  ctx.globalAlpha=0.92;ctx.drawImage(cl.img,Math.round(cl.x),Math.round(cl.y));ctx.globalAlpha=1;
+ }
+ if(phenom!=='none'&&wx){
+  const wind=wx.current.wind_speed_10m*Math.sin(wx.current.wind_direction_10m*Math.PI/180)*0.14;
+  for(const p of parts){
+   if(phenom==='snow'){p.y+=0.55*p.s;p.x+=wind*0.4+Math.sin(ts/700+p.s*9)*0.22;
+    ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(p.x|0,p.y|0,p.s>0.9?2:1,p.s>0.9?2:1);}
+   else if(phenom==='sleet'){p.y+=1.5*p.s;p.x+=wind*0.6;
+    ctx.fillStyle=p.s>0.75?'rgba(255,255,255,.9)':'rgba(170,205,240,.85)';ctx.fillRect(p.x|0,p.y|0,1,2);}
+   else{p.y+=3.4*p.s;p.x+=wind;
+    ctx.fillStyle='rgba(165,205,245,.8)';ctx.fillRect(p.x|0,p.y|0,1,3);}
+   if(p.y>H){p.y=-2;p.x=Math.random()*W}
+   if(p.x>W)p.x-=W;if(p.x<0)p.x+=W;
+  }
+ }
+}
+new IntersectionObserver(e=>visible=e[0].isIntersecting).observe(cv);
+requestAnimationFrame(frame);
+
+// ---- place selection ----
+function setPlace(p){place=p;try{localStorage.setItem('weather_place',JSON.stringify(p))}catch(e){}
+ $('results').innerHTML='';$('cond').textContent='取得中…';fetchWeather().catch(()=>{$('cond').textContent='取得できませんでした'});}
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+ if(b.dataset.preset==='tottori')setPlace({name:'鳥取市',lat:35.501,lon:134.238});
+ else if(b.dataset.preset==='yonago')setPlace({name:'米子市',lat:35.428,lon:133.331});
+ else navigator.geolocation&&navigator.geolocation.getCurrentPosition(
+   p=>setPlace({name:'現在位置',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)}),
+   ()=>{$('cond').textContent='現在位置を取得できませんでした'});
+});
+async function search(){
+ const q=$('q').value.trim();if(!q)return;
+ const box=$('results');box.innerHTML='検索中…';
+ let items=[];
+ try{
+  if(/[\u3040-\u30ff\u4e00-\u9fff]/.test(q)){
+   const d=await (await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q))).json();
+   items=d.slice(0,6).map(f=>({name:f.properties.title,lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));
+  }else{
+   const d=await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=ja`)).json();
+   items=(d.results||[]).map(r=>({name:[r.name,r.admin1,r.country].filter(Boolean).join('・'),lat:r.latitude,lon:r.longitude}));
+  }
+ }catch(e){}
+ box.innerHTML=items.length?'':'見つかりませんでした';
+ items.forEach(it=>{const b=document.createElement('button');b.type='button';b.textContent=it.name;
+  b.onclick=()=>setPlace(it);box.appendChild(b);});
+}
+$('search').onclick=search;
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+document.querySelectorAll('[data-manual]').forEach(b=>b.onclick=()=>{
+ if(b.dataset.manual==='auto'){manual=null;try{localStorage.removeItem('weather_manual')}catch(e){}}
+ else{manual={kind:b.dataset.manual,until:Date.now()+3*3600e3};
+  try{localStorage.setItem('weather_manual',JSON.stringify(manual))}catch(e){}}
+ if(wx){judge();renderInfo();buildStatic();buildClouds();}
+});
+fetchWeather().catch(()=>{$('cond').textContent='取得できませんでした'});
+setInterval(()=>fetchWeather().catch(()=>{}),5*60e3);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>

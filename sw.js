@@ -3,7 +3,7 @@
 // JSON/images/etc: stale-while-revalidate (instant, refreshed in background)
 // Cross-origin requests (Gemini API, mikiotaniguchi.com math PDFs) are never
 // intercepted or cached; math PDFs in particular must stay uncached.
-const VERSION = "v3";
+const VERSION = "v4";
 const CACHE = "oyrar-" + VERSION;
 const HTML_TIMEOUT_MS = 3000;
 
@@ -11,7 +11,7 @@ const HTML_TIMEOUT_MS = 3000;
 // -> /wayaku.html). Unknown paths are left alone and get the real 404.
 const PAGES = [
   "index", "target", "nekusute", "kobun", "wayaku", "kobun-dokkai",
-  "math", "apikey", "2048", "tetris", "minesweeper", "tsume",
+  "math", "apikey", "2048", "tetris", "minesweeper", "tsume", "weather",
 ];
 
 function slashRedirect(url) {
@@ -32,6 +32,7 @@ const PRECACHE = [
   "/2048.html",
   "/tetris.html",
   "/minesweeper.html",
+  "/weather.html",
   "/target.html",
   "/nekusute.html",
   "/wayaku.html",
