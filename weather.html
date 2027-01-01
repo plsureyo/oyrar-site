@@ -215,7 +215,14 @@ function buildStatic(){
   const moon=[[80,4,3,1],[79,5,4,1],[79,6,3,1],[79,7,3,1],[80,8,3,1]];
   moon.forEach(([x,y,w,h])=>R(g,x,y,w,h,'#f2ecd8'));
  }
- const snowGround=(wx&&wx.daily.snow_depth_max&&wx.daily.snow_depth_max[0]>0.01)||phenom==='snow'||c.temperature_2m<0.5;
+ const snowDepth=(wx&&wx.daily.snow_depth_max&&wx.daily.snow_depth_max[0])||0;
+ // How snow-covered the slope/forest looks: driven by actual snow depth,
+ // the current phenomenon and temperature, so changing the weather
+ // (including the manual buttons) visibly changes the mountain.
+ const snowAmt=clamp(Math.min(snowDepth/0.15,1)*0.65
+   +(phenom==='snow'?0.45:phenom==='sleet'?0.22:phenom==='rain'?-0.3:0)
+   +(c.temperature_2m<0?0.15:c.temperature_2m>8?-0.35:0),0,1);
+ const snowGround=snowAmt>0.25;
  const haze=clamp(cloud*0.45+(phenom!=='none'?0.25:0),0,0.65);
  const fade=col=>mix(col,hor,haze*0.7);
  const shade=col=>fade(mix(col,[8,12,28],(1-dl)*0.55));
@@ -225,33 +232,72 @@ function buildStatic(){
   const t=x<peakX?(x-3)/(peakX-3):1-(x-peakX)/(GW-peakX+5);
   return Math.round(baseY-Math.pow(clamp(t,0,1),x<peakX?1.35:0.8)*(baseY-peakY)+Math.sin(x*1.1)*0.6+Math.sin(x*0.26)*0.8);
  };
+ // Forest colours follow the weather: bright green when clear and warm,
+ // dark and wet in rain, pale blue-green under snow.
+ const wet=phenom==='rain'||phenom==='sleet'?1:0;
+ const forestTop=mix(mix([58,108,68],[34,66,52],wet),[128,152,146],snowAmt*0.85);
+ const forestLow=mix(mix([38,80,50],[24,52,40],wet),[96,124,116],snowAmt*0.85);
+ const rockTop=mix([124,134,146],[196,206,218],snowAmt*0.55);
+ const rockLow=mix([92,104,118],[158,172,186],snowAmt*0.55);
  for(let x=0;x<GW;x++){
   const ry=ridge(x);
+  // wavy treeline: the forest edge wanders instead of following one contour
+  const treeLine=0.54+0.06*Math.sin(x*0.32)+0.04*Math.sin(x*0.11+1.7)+(((x*37)%11)/11-0.5)*0.05;
   for(let y=ry;y<baseY;y++){
    const depth=(y-ry)/Math.max(1,baseY-ry);
-   const snowLine=peakY+8+Math.round(Math.sin(x*0.8)*1.5)+(c.temperature_2m>16?11:c.temperature_2m>8?8:c.temperature_2m>4?5:0);
+   const snowLine=peakY+8+Math.round(Math.sin(x*0.8)*1.5)+(c.temperature_2m>16?11:c.temperature_2m>8?8:c.temperature_2m>4?5:0)
+     -Math.round(snowAmt*4);
    const tongue=Math.abs(((x*7)%23)-11)<1&&y<snowLine+8;
-   let col;
+   // rock and forest blend over a band, no hard contour switch
+   const ft=clamp((depth-treeLine)/0.2,0,1);
+   let col=mix(depth<0.34?rockTop:rockLow,depth<0.82?forestTop:forestLow,ft);
    if(y<snowLine||tongue)col=y<peakY+4?[232,238,246]:[196,208,224];
-   else if(depth<0.62)col=depth<0.34?[124,134,146]:[92,104,118];
-   else col=depth<0.82?[52,92,66]:[36,68,50];
+   else if(y<snowLine+2)col=mix(col,[214,226,240],0.45); // feathered snow edge
    if(y===ry)col=mix(col,[30,38,48],0.45); // stepped ridge edge
    const sunSide=dawn>dusk?(x<peakX?0.12:0):(x>=peakX?0.12:0);
    col=mix(col,[255,255,255],sunSide*dl);
    // rock facets: darker gullies running down from the ridge
-   if(depth>=0.18&&depth<0.62&&((x*5+y)%17===0||(x+y*2)%23===0))col=mix(col,[52,60,72],0.45);
-   if(depth>=0.3&&depth<0.62&&y%5===0)col=mix(col,[150,158,168],0.28); // strata
+   if(ft<0.7&&depth>=0.18&&((x*5+y)%17===0||(x+y*2)%23===0))col=mix(col,[52,60,72],0.45*(1-ft));
+   if(ft<0.7&&depth>=0.3&&y%5===0)col=mix(col,[150,158,168],0.28*(1-ft)); // strata
+   // foot of the slope melts into the snowy ground instead of ending in a band
+   if(snowAmt>0&&y>=baseY-4)col=mix(col,[228,235,244],snowAmt*(y-(baseY-4))/4*0.6);
    R(g,x,y,1,1,shade(col));
-   if(depth>=0.62&&r()<0.45)SP(g,x,y,shade([22,46,32]));       // forest texture
-   if(depth>=0.62&&r()<0.16)SP(g,x,y,shade([86,140,92]));
-   if(depth>=0.8&&r()<0.2)SP(g,x,y,shade([16,36,26]));
+   if(ft>0.25){
+    if(r()<0.3)SP(g,x,y,shade(mix([22,52,34],[70,96,90],snowAmt)));   // conifer shadow
+    if(r()<0.14*(1-snowAmt))SP(g,x,y,shade([96,152,100]));            // lit foliage
+    if(r()<snowAmt*0.5)SP(g,x,y,shade([242,247,252]));                // snow on branches
+   }
    if(y<snowLine&&r()<0.2)SP(g,x,y,shade([255,255,255]));
-   if(y>=snowLine&&y<snowLine+3&&r()<0.25)SP(g,x,y,shade([214,226,240])); // snow edge
   }
  }
- // valley mist: stepped band
+ // Individual little conifers scattered over the forest slope, so the
+ // green reads as trees. Snow caps appear with snowAmt.
+ const tr=rng(1234);
+ const treeCol=shade(mix(mix([30,74,46],[20,50,38],wet),[74,104,96],snowAmt*0.8));
+ const treeDark=shade(mix([20,52,34],[56,84,78],snowAmt*0.8));
+ for(let row=0;row<4;row++){
+  const dPos=0.64+row*0.1;
+  for(let x=2+row*2;x<GW-2;x+=3){
+   if(tr()<0.22)continue;
+   const ry=ridge(x),hh=baseY-ry;
+   if(hh<11)continue;
+   const by=Math.round(ry+dPos*hh+(tr()-0.5)*2);
+   if(by>=baseY-1||by<ry+4)continue;
+   const th=dPos<0.78?3:4; // taller trees lower down (nearer)
+   for(let i=0;i<th;i++){
+    const wdt=i===0?1:3,yy=by-th+1+i;
+    R(g,x-Math.floor(wdt/2),yy,wdt,1,i%2?treeDark:treeCol);
+    if(snowAmt>0.15&&tr()<snowAmt)SP(g,x-Math.floor(wdt/2)+(tr()*wdt|0),yy,shade([244,248,252]));
+   }
+   if(snowAmt>0.3)R(g,x,by-th+1,1,1,shade([244,248,252])); // snowy treetop
+  }
+ }
+ // valley mist: patchy stepped band, gaps let the slope meet the ground
  if(cloud>0.4||phenom!=='none'){
-  for(let x=0;x<GW;x+=2){const h=2+((x*13)%3);R(g,x,40-h,2,h,mix(hor,[226,232,240],0.5));}
+  for(let x=0;x<GW;x+=2){
+   if(Math.sin(x*0.16+0.8)<-0.25)continue;
+   const h=1+((x*13)%2);R(g,x,40-h,2,h,mix(hor,[226,232,240],0.35));
+  }
  }
  // ground: flat bands + speckles
  for(let b=0;b<4;b++){
