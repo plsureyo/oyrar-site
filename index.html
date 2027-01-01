@@ -58,19 +58,17 @@ a.card:hover{transform:translateY(-4px);box-shadow:0 24px 48px rgba(0,0,0,.5),0 
 .rk-more{display:block;width:100%;margin-top:8px;appearance:none;border:1px solid rgba(165,200,255,.35);background:rgba(165,200,255,.1);color:#c7d4f2;font:inherit;font-size:13px;font-weight:700;padding:6px 0;border-radius:999px;cursor:pointer}
 .rk-more:hover{background:rgba(165,200,255,.2)}
 
-.wx-sec{margin:26px auto 0;max-width:660px;text-align:left;border:1px solid rgba(165,200,255,.28);border-radius:20px;padding:16px 18px 18px;background:rgba(10,20,48,.45);backdrop-filter:blur(6px)}
-.wx-sec h2{margin:0 0 4px;font-size:17px;letter-spacing:.18em;color:#e8eefc}
-.wx-sec h2::after{content:"";display:block;width:40px;height:2px;margin-top:8px;border-radius:2px;background:linear-gradient(90deg,#d97706,transparent)}
-.wx-sec a.wx-link{display:block;margin-top:12px;text-decoration:none}
-.wx-sec canvas{width:100%;aspect-ratio:96/60;display:block;image-rendering:pixelated;border-radius:12px;border:1px solid rgba(165,200,255,.35);background:#87b5d9}
-.wx-cap{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:#c7d4f2}
-.wx-cap b{color:#a5c8ff}
+.wx-sec{position:absolute;top:-4px;right:0;width:148px;text-align:left;border:1px solid rgba(165,200,255,.28);border-radius:12px;padding:6px;background:rgba(10,20,48,.45);backdrop-filter:blur(6px);z-index:2}
+.wx-sec a.wx-link{display:block;text-decoration:none}
+.wx-sec canvas{width:100%;aspect-ratio:96/60;display:block;image-rendering:pixelated;border-radius:8px;border:1px solid rgba(165,200,255,.35);background:#87b5d9}
+.wx-cap{display:block;margin-top:4px;font-size:10px;line-height:1.35;color:#c7d4f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){main{padding-top:82px}.wx-sec{top:0;width:104px;padding:5px}.wx-cap{font-size:9px}}
 :focus-visible{outline:3px solid #f5c98a;outline-offset:2px}
 [hidden]{display:none!important}
 </style></head><body><main>
 <h1>oyrar.loc.cc</h1>
 <div><a class=apikey-banner href="apikey.html">鍵 APIキーの作り方（AI採点に必要・初めての人向け）</a><p style="text-align:center;margin:10px 0 4px"><a href="https://docs.google.com/forms/d/e/1FAIpQLSdR6ezk47Ybj_wVBlGBQ7cJnTway90DwanBR3GSWeQAC9J3SA/viewform" target="_blank" rel="noopener" style="color:#93c5fd;font-size:15px;font-weight:700;text-decoration:none">📮 要望箱（感想・要望・不具合報告）</a></p></div>
-<section class=wx-sec aria-label="天気の風景ドット絵"><h2>天気の風景ドット絵</h2><a class=wx-link href="weather.html"><canvas id=wxMini width=96 height=60 aria-label="今の天気に合わせた風景のドット絵（小さい表示）"></canvas><span class=wx-cap><span id=wxMiniCap>今の天気を取得中…</span><b>大きく見る →</b></span></a></section>
+<section class=wx-sec aria-label="天気の風景ドット絵"><a class=wx-link href="weather.html" title="天気の風景ドット絵を大きく見る"><canvas id=wxMini width=96 height=60 aria-label="今の天気に合わせた風景のドット絵（小さい表示）"></canvas><span class=wx-cap id=wxMiniCap>今の天気を取得中…</span></a></section>
 <div class=tabs role=tablist aria-label="学習とゲームの切り替え">
 <button type=button data-tab=study role=tab id=tab-study aria-controls=study-zones aria-selected=true>学習</button>
 <button type=button data-tab=game role=tab id=tab-game aria-controls=game-pane aria-selected=false tabindex=-1>ゲーム</button>
