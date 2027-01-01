@@ -238,9 +238,15 @@ function buildStatic(){
    if(y===ry)col=mix(col,[30,38,48],0.45); // stepped ridge edge
    const sunSide=dawn>dusk?(x<peakX?0.12:0):(x>=peakX?0.12:0);
    col=mix(col,[255,255,255],sunSide*dl);
+   // rock facets: darker gullies running down from the ridge
+   if(depth>=0.18&&depth<0.62&&((x*5+y)%17===0||(x+y*2)%23===0))col=mix(col,[52,60,72],0.45);
+   if(depth>=0.3&&depth<0.62&&y%5===0)col=mix(col,[150,158,168],0.28); // strata
    R(g,x,y,1,1,shade(col));
-   if(depth>=0.62&&r()<0.3)SP(g,x,y,shade([22,46,32]));
+   if(depth>=0.62&&r()<0.45)SP(g,x,y,shade([22,46,32]));       // forest texture
+   if(depth>=0.62&&r()<0.16)SP(g,x,y,shade([86,140,92]));
+   if(depth>=0.8&&r()<0.2)SP(g,x,y,shade([16,36,26]));
    if(y<snowLine&&r()<0.2)SP(g,x,y,shade([255,255,255]));
+   if(y>=snowLine&&y<snowLine+3&&r()<0.25)SP(g,x,y,shade([214,226,240])); // snow edge
   }
  }
  // valley mist: stepped band
@@ -254,12 +260,20 @@ function buildStatic(){
  }
  if(!snowGround)for(let i=0;i<160;i++)SP(g,r()*GW|0,41+r()*18|0,mix([62,112,54],[10,20,34],(1-dl)*0.5));
  else for(let i=0;i<90;i++)SP(g,r()*GW|0,41+r()*18|0,'rgba(255,255,255,.85)');
+ // stone path from the door, grass tufts / snow drifts
+ for(let i=0;i<7;i++){const px=20+i*3,py=53+Math.floor(i/2);
+  R(g,px,py,2,1,mix(snowGround?[196,206,220]:[168,156,138],[24,28,44],(1-dl)*0.55));}
+ for(let i=0;i<70;i++){const x=r()*GW|0,y=42+r()*17|0;
+  if(snowGround){if(r()<0.5)SP(g,x,y,'rgba(255,255,255,.9)');}
+  else if(r()<0.6)SP(g,x,y,mix([116,172,88],[12,24,38],(1-dl)*0.5));}
  // pond: stepped ellipse with dash highlights
  for(let y=0;y<5;y++)for(let x=0;x<22;x++){
   const d=Math.hypot((x-11)/11,(y-2)/2.5);if(d>1)continue;
   R(g,64+x,52+y,1,1,mix(mix(hor,[40,80,120],0.45),[8,12,28],(1-dl)*0.4));
  }
  for(let i=0;i<14;i++)SP(g,66+r()*18|0,53+r()*3|0,mix(hor,[255,255,255],0.5));
+ for(let i=0;i<8;i++)SP(g,68+r()*16|0,54+r()*2|0,mix([70,100,130],[10,16,32],(1-dl)*0.5)); // reflection
+ [63,64,85,86].forEach(x=>{R(g,x,50,1,3,mix([96,124,74],[14,24,38],(1-dl)*0.55));SP(g,x,49,mix([150,128,84],[20,26,42],(1-dl)*0.55));}); // reeds
  // house: tiled roof tiers, pillars, window frames, chimney, foundation
  const hx=13,hy=44;
  R(g,hx-2,hy+9,21,1,'rgba(0,0,0,.18)');                 // ground shadow
@@ -282,6 +296,13 @@ function buildStatic(){
  });
  R(g,hx+7,hy+3,3,6,mix([110,78,52],[26,28,42],(1-dl)*0.6)); // door
  SP(g,hx+9,hy+6,'#f5c98a');
+ R(g,hx+5,hy-5,7,1,mix([58,66,86],[18,22,38],(1-dl)*0.6));      // ridge cap
+ for(let x=hx+1;x<hx+16;x+=3)SP(g,x,hy+6,mix([216,204,184],[28,32,48],(1-dl)*0.6)); // wall boards
+ R(g,hx+6,hy+2,5,1,mix([92,102,124],[20,24,40],(1-dl)*0.6));   // porch roof
+ R(g,hx+6,hy+3,1,6,mix([150,124,96],[30,32,46],(1-dl)*0.6));
+ R(g,hx+10,hy+3,1,6,mix([150,124,96],[30,32,46],(1-dl)*0.6));
+ for(let i=0;i<3;i++)R(g,hx-4,hy+6+i,3,1,mix([128,94,62],[26,28,42],(1-dl)*0.6)); // woodpile
+ SP(g,hx-3,hy+6,'#e8dcc4');SP(g,hx-2,hy+7,'#e8dcc4');
  // shrubs
  [[hx-1,hy+7],[hx+15,hy+7],[hx+4,hy+8]].forEach(([x,y])=>{
   R(g,x,y,3,2,mix(snowGround?[84,122,102]:[44,104,58],[10,20,34],(1-dl)*0.55));
@@ -292,8 +313,11 @@ function buildStatic(){
   R(g,x,y,1,2,'#4a3826');
   for(let i=0;i<4;i++){
    const wdt=Math.max(1,Math.round((8-i*2)*s));
-   R(g,x-Math.floor(wdt/2),y-2-i*Math.round(2*s),wdt,Math.max(1,Math.round(2*s)),
+   const ty=y-2-i*Math.round(2*s),th=Math.max(1,Math.round(2*s));
+   R(g,x-Math.floor(wdt/2),ty,wdt,th,
      mix(snowGround?[70,110,92]:[36,92,54],[10,20,34],(1-dl)*0.55));
+   for(let k=0;k<wdt;k++)if(r()<0.3)SP(g,x-Math.floor(wdt/2)+k,ty,mix([20,54,34],[8,16,30],(1-dl)*0.55));
+   if(snowGround)for(let k=0;k<wdt;k++)if(r()<0.35)SP(g,x-Math.floor(wdt/2)+k,ty,[240,246,252]);
   }
   if(snowGround)R(g,x-1,y-2-3*Math.round(2*s),3,1,[240,246,252]);
  };
@@ -331,7 +355,12 @@ function cloudSprite(w,h,shadeAmt,hazeAmt,seed,flat){
   const s=spans[y];if(!s)continue;
   const band=bands[clamp(Math.floor(y/h*4),0,3)];
   R(g,s[0],y,s[1]-s[0]+1,1,band);
-  for(let x=s[0];x<=s[1];x++)if(r()<0.12)SP(g,x,y,bands[clamp(Math.floor(y/h*4)+ (r()<0.5?1:-1),0,3)]);
+  const above=spans[y-1],below=spans[y+1];
+  for(let x=s[0];x<=s[1];x++){
+   if(!above||x<above[0]||x>above[1])SP(g,x,y,bands[0]);                    // lit top edge
+   else if(!below||x<below[0]||x>below[1])SP(g,x,y,bands[3]);               // dark base edge
+   else if(r()<0.16)SP(g,x,y,bands[clamp(Math.floor(y/h*4)+(r()<0.5?1:-1),0,3)]);
+  }
  }
  return c;
 }

@@ -3,7 +3,7 @@
 // JSON/images/etc: stale-while-revalidate (instant, refreshed in background)
 // Cross-origin requests (Gemini API, mikiotaniguchi.com math PDFs) are never
 // intercepted or cached; math PDFs in particular must stay uncached.
-const VERSION = "v6";
+const VERSION = "v7";
 const CACHE = "oyrar-" + VERSION;
 const HTML_TIMEOUT_MS = 3000;
 

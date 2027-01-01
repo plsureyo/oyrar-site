@@ -172,18 +172,39 @@ function buildStatic(){
    var snowLine=peakY+8+(c.temperature_2m>16?11:c.temperature_2m>8?8:c.temperature_2m>4?5:0);
    var col=y<snowLine?(y<peakY+4?[232,238,246]:[196,208,224]):depth<0.62?(depth<0.34?[124,134,146]:[92,104,118]):(depth<0.82?[52,92,66]:[36,68,50]);
    if(y===ry)col=mix(col,[30,38,48],0.45);
+   if(depth>=0.18&&depth<0.62&&((x*5+y)%17===0||(x+y*2)%23===0))col=mix(col,[52,60,72],0.45);
+   if(depth>=0.3&&depth<0.62&&y%5===0)col=mix(col,[150,158,168],0.28);
    RR(x,y,1,1,shade(col));
-   if(depth>=0.62&&r()<0.3)RR(x,y,1,1,shade([22,46,32]));
+   if(depth>=0.62&&r()<0.45)RR(x,y,1,1,shade([22,46,32]));
+   if(depth>=0.62&&r()<0.16)RR(x,y,1,1,shade([86,140,92]));
+   if(y>=peakY+8&&y<peakY+11&&r()<0.25)RR(x,y,1,1,shade([214,226,240]));
   }
  }
  for(var b2=0;b2<4;b2++)RR(0,40+b2*5,W,5,mix(snowG?mix([236,241,248],[200,212,228],b2/3):mix([90,144,74],[54,98,50],b2/3),[8,12,28],(1-dl)*0.5));
+ for(var py2=0;py2<5;py2++)for(var px2=0;px2<22;px2++){
+  if(Math.hypot((px2-11)/11,(py2-2)/2.5)>1)continue;
+  RR(64+px2,52+py2,1,1,mix(mix(hor,[40,80,120],0.45),[8,12,28],(1-dl)*0.4));}
+ for(var i3=0;i3<14;i3++)RR(66+r()*18|0,53+r()*3|0,1,1,mix(hor,[255,255,255],0.5));
+ for(var fx=33;fx<63;fx+=3)RR(fx,54,1,3,mix([140,112,80],[28,30,44],(1-dl)*0.6));
+ RR(33,55,30,1,mix([140,112,80],[28,30,44],(1-dl)*0.6));
+ for(var i4=0;i4<7;i4++)RR(20+i4*3,53+Math.floor(i4/2),2,1,mix(snowG?[196,206,220]:[168,156,138],[24,28,44],(1-dl)*0.55));
  var hx=13,hy=44;
+ RR(hx-2,hy+9,21,1,'rgba(0,0,0,.18)');
+ RR(hx,hy+8,17,1,mix([120,96,74],[24,26,40],(1-dl)*0.6));
+ [0,8,16].forEach(function(dx){RR(hx+dx,hy,1,8,mix([150,124,96],[30,32,46],(1-dl)*0.6));});
  RR(hx,hy,17,9,mix([238,230,214],[30,34,52],(1-dl)*0.6));
- for(var i2=0;i2<4;i2++){var wdt=11+i2*3;RR(hx+8-Math.floor(wdt/2),hy-4+i2,wdt,1,mix([74,84,104],[20,24,40],(1-dl)*0.6));}
+ for(var i2=0;i2<4;i2++){var wdt=11+i2*3,x0=hx+8-Math.floor(wdt/2);
+  RR(x0,hy-4+i2,wdt,1,mix([74,84,104],[20,24,40],(1-dl)*0.6));
+  for(var tx=x0;tx<x0+wdt;tx+=2)RR(tx,hy-4+i2,1,1,mix([104,116,138],[26,30,46],(1-dl)*0.6));}
+ RR(hx+5,hy-5,7,1,mix([58,66,86],[18,22,38],(1-dl)*0.6));
+ RR(hx+1,hy-1,15,1,'rgba(0,0,0,.28)');
  RR(hx+13,hy-7,2,3,mix([150,120,96],[30,30,44],(1-dl)*0.6));
  var lit=dl<0.55||grey;
  [[hx+2,hy+2],[hx+11,hy+2]].forEach(function(p){RR(p[0]-1,p[1]-1,5,5,'#3a2e22');RR(p[0],p[1],3,3,lit?'#ffd98a':mix([170,205,230],[30,40,60],(1-dl)*0.5));RR(p[0]+1,p[1],1,3,'#3a2e22');RR(p[0],p[1]+1,3,1,'#3a2e22');});
  RR(hx+7,hy+3,3,6,mix([110,78,52],[26,28,42],(1-dl)*0.6));
+ [[hx-1,hy+7],[hx+15,hy+7],[hx+4,hy+8]].forEach(function(p2){
+  RR(p2[0],p2[1],3,2,mix(snowG?[84,122,102]:[44,104,58],[10,20,34],(1-dl)*0.55));
+  if(snowG)RR(p2[0],p2[1],3,1,[240,246,252]);});
  function tree(x,y,s){RR(x,y,1,2,'#4a3826');for(var i=0;i<4;i++){var w=Math.max(1,Math.round((8-i*2)*s));RR(x-Math.floor(w/2),y-2-i*Math.round(2*s),w,Math.max(1,Math.round(2*s)),mix(snowG?[70,110,92]:[36,92,54],[10,20,34],(1-dl)*0.55));}}
  tree(42,51,1.4);tree(48,53,1.1);tree(4,52,1.2);tree(86,50,1.3);
  window.__wxHor=hor;
@@ -196,7 +217,11 @@ function cloudSprite(w,h,sh,hz,seed,flat,hor){
   for(var x=0;x<w;x++){var inside=bumps.some(function(b){return Math.hypot((x-b.x)/1.6,y-b.y)<b.rad});if(inside){if(lo<0)lo=x;hi=x;}}
   if(lo<0)continue;
   gg.fillStyle=css(bands[clamp(Math.floor(y/h*4),0,3)]);gg.fillRect(lo,y,hi-lo+1,1);
-  for(var x2=lo;x2<=hi;x2++)if(r()<0.12){gg.fillStyle=css(bands[clamp(Math.floor(y/h*4)+(r()<0.5?1:-1),0,3)]);gg.fillRect(x2,y,1,1);}
+  for(var x2=lo;x2<=hi;x2++){
+   var bandIdx=clamp(Math.floor(y/h*4),0,3);
+   if(y===0)bandIdx=0;else if(y===h-1)bandIdx=3;
+   else if(r()<0.16)bandIdx=clamp(bandIdx+(r()<0.5?1:-1),0,3);else continue;
+   gg.fillStyle=css(bands[bandIdx]);gg.fillRect(x2,y,1,1);}
  }
  return c;
 }
