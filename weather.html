@@ -435,25 +435,57 @@ document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
    p=>setPlace({name:'現在位置',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)}),
    ()=>{$('cond').textContent='現在位置を取得できませんでした'});
 });
-async function search(){
- const q=$('q').value.trim();if(!q)return;
- const box=$('results');box.innerHTML='検索中…';
- let items=[];
- try{
-  if(/[぀-ヿ一-鿿]/.test(q)){
-   const d=await (await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q))).json();
-   items=d.slice(0,6).map(f=>({name:f.properties.title,lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));
-  }else{
-   const d=await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=ja`)).json();
-   items=(d.results||[]).map(r=>({name:[r.name,r.admin1,r.country].filter(Boolean).join('・'),lat:r.latitude,lon:r.longitude}));
-  }
- }catch(e){}
- box.innerHTML=items.length?'':'見つかりませんでした';
+const searchCache=new Map();let searchSeq=0,searchTimer=0;
+function fetchJSON(url,ms){
+ const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);
+ return fetch(url,{signal:ctl.signal}).then(r=>r.json()).finally(()=>clearTimeout(t));
+}
+function renderResults(items,searching){
+ const box=$('results');box.innerHTML='';
+ if(!items.length){box.textContent=searching?'検索中…':'見つかりませんでした';return;}
  items.forEach(it=>{const b=document.createElement('button');b.type='button';b.textContent=it.name;
   b.onclick=()=>setPlace(it);box.appendChild(b);});
+ if(searching){const s=document.createElement('span');s.textContent='検索中…';box.appendChild(s);}
 }
-$('search').onclick=search;
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+function mergeItems(a,b){
+ const seen=new Set(),out=[];
+ for(const it of a.concat(b)){
+  const key=it.name+'|'+(+it.lat).toFixed(2)+'|'+(+it.lon).toFixed(2);
+  if(seen.has(key))continue;seen.add(key);out.push(it);
+  if(out.length>=8)break;
+ }
+ return out;
+}
+async function search(){
+ const q=$('q').value.trim();const seq=++searchSeq;
+ if(!q){$('results').innerHTML='';return;}
+ if(searchCache.has(q)){renderResults(searchCache.get(q),false);return;}
+ renderResults([],true);
+ const jp=/[぀-ヿ一-鿿]/.test(q);
+ const jobs=[];
+ if(jp)jobs.push(fetchJSON('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q),3000)
+  .then(d=>d.slice(0,6).map(f=>({name:f.properties.title,lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]})))
+  .catch(()=>null));
+ jobs.push(fetchJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=ja`,3000)
+  .then(d=>(d.results||[]).map(r=>({name:[r.name,r.admin1,r.country].filter(Boolean).join('・'),lat:r.latitude,lon:r.longitude})))
+  .catch(()=>null));
+ let items=[],pending=jobs.length;
+ await Promise.all(jobs.map(job=>job.then(part=>{
+  pending--;
+  if(part)items=mergeItems(items,part);
+  if(seq===searchSeq)renderResults(items,pending>0);
+ })));
+ if(seq!==searchSeq)return;
+ searchCache.set(q,items);
+ renderResults(items,false);
+}
+$('search').onclick=()=>{clearTimeout(searchTimer);search();};
+$('q').addEventListener('input',()=>{
+ clearTimeout(searchTimer);
+ if(!$('q').value.trim()){searchSeq++;$('results').innerHTML='';return;}
+ searchTimer=setTimeout(search,300);
+});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(searchTimer);search();}});
 document.querySelectorAll('[data-manual]').forEach(b=>b.onclick=()=>{
  if(b.dataset.manual==='auto'){manual=null;try{localStorage.removeItem('weather_manual')}catch(e){}}
  else{manual={kind:b.dataset.manual,until:Date.now()+3*3600e3};
